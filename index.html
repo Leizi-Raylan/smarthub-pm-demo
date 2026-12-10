@@ -51,7 +51,7 @@
   --radius-sm: 7px;
   --radius-md: 11px;
   --radius-lg: 14px;
-  --sidebar-w: 224px;
+  --sidebar-w: 238px;
   --copilot-w: 356px;
 }
 
@@ -89,19 +89,22 @@ button { cursor: pointer; border: 0; background: transparent; }
 .brand-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 6px;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 4px;
   margin-bottom: 14px;
 }
-.brand-row img { width: 26px; height: 26px; border-radius: 6px; }
-.brand-row strong { font-size: 15.5px; font-weight: 650; letter-spacing: -0.2px; }
+.brand-row img { width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0; }
+.brand-row strong { font-size: 15px; font-weight: 650; letter-spacing: -0.2px; white-space: nowrap; }
 .brand-sub {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--accent);
   background: var(--accent-surface);
-  padding: 1px 7px;
+  padding: 1px 6px;
   border-radius: 999px;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .version-badge-btn {
   display: inline-flex;
