@@ -1,0 +1,2962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta property="og:title" content="SmartHub 项目助手交互原型 · v2.1 (2026-12-10)" />
+  <meta property="og:description" content="支持项目经理与项目 PMO 双视角切换：全周期 WBS 三维管控、客诉闭环督办、跨项目智能取数与高频文书自动预填" />
+  <meta name="description" content="SmartHub 项目助手智能体交互原型 v2.1（PC与手机微信双端适配版）" />
+  <title>SmartHub 项目助手交互原型 · v2.1 (2026-12-10)</title>
+  <style>
+/* ==========================================================================
+   SmartHub 项目助手智能体 V2 —— 极简高留白 · 双视角渐进式披露设计样式表
+   遵循 SmartHub 原生视觉色彩基因（石纸灰 #f3f3f2 + 纯白画布 + 森林绿 #24634e）
+   ========================================================================== */
+
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  --canvas: #f3f3f2;
+  --surface: #ffffff;
+  --surface-subtle: #f8f8f7;
+  --ink: #18181b;
+  --ink-secondary: #5e5e63;
+  --ink-tertiary: #86868b;
+  --border: #e5e5e3;
+  --border-strong: #d2d2cf;
+  --selected: #e6e7e4;
+
+  --accent: #24634e;
+  --accent-hover: #1b4f3e;
+  --accent-surface: #edf5f1;
+  --accent-border: #c5ded2;
+
+  --ok: #15803d;
+  --ok-surface: #eef8f2;
+  --warn: #946210;
+  --warn-surface: #fef7ea;
+  --warn-border: #edd6a8;
+  --danger: #b42318;
+  --danger-surface: #fef2f2;
+  --danger-border: #f3c6c6;
+  --blue: #1d5fbf;
+  --blue-surface: #eef4fc;
+
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --sidebar-w: 224px;
+  --copilot-w: 356px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; color: var(--ink); background: var(--surface); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: transparent; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #d6d6d3; border-radius: 999px; }
+
+/* ================= 顶层三栏骨架：左菜单 + 中主视图 + 右AI副驾 ================= */
+.app-layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--copilot-w);
+  height: 100dvh;
+  overflow: hidden;
+  transition: grid-template-columns 180ms ease;
+}
+.app-layout.copilot-collapsed {
+  --copilot-w: 0px;
+}
+
+/* ================= 1. 左侧极简扁平导航栏 ================= */
+.left-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px 14px;
+  background: var(--canvas);
+  border-right: 1px solid var(--border);
+  user-select: none;
+  min-width: 0;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 6px;
+  margin-bottom: 14px;
+}
+.brand-row img { width: 26px; height: 26px; border-radius: 6px; }
+.brand-row strong { font-size: 15.5px; font-weight: 650; letter-spacing: -0.2px; }
+.brand-sub {
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-surface);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.version-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  background: #fff;
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  white-space: nowrap;
+  transition: background 120ms;
+}
+.version-badge-btn:hover {
+  background: var(--accent-surface);
+}
+.mobile-fab-ai, .copilot-mobile-close {
+  display: none;
+}
+
+/* 顶部显性双视角分段切换开关（PM ⇄ PMO） */
+.perspective-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 9px;
+  background: #e4e5e2;
+  margin-bottom: 12px;
+}
+.perspective-btn {
+  padding: 6px 4px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink-secondary);
+  text-align: center;
+  transition: all 140ms;
+}
+.perspective-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+/* 单项目选择器（仅 PM 视角显示） */
+.project-selector-box {
+  margin-bottom: 14px;
+}
+.project-selector-box label {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-tertiary);
+  padding: 0 4px 4px;
+}
+.project-select {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+}
+
+/* 扁平 5 项主菜单（无嵌套树形杂音） */
+.nav-section-title {
+  font-size: 11px;
+  color: var(--ink-tertiary);
+  padding: 4px 8px 6px;
+}
+.nav-menu {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  align-content: start;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  text-align: left;
+  transition: background 120ms, color 120ms;
+}
+.nav-item:hover {
+  background: var(--selected);
+  color: var(--ink);
+}
+.nav-item.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 620;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+.nav-item.is-active svg { color: var(--accent); }
+.nav-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-pill {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.nav-pill.is-danger { background: var(--danger-surface); color: var(--danger); }
+.nav-pill.is-warn { background: var(--warn-surface); color: var(--warn); }
+
+.nav-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.user-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+.user-dot.is-pmo { background: #2c3e50; }
+.user-info { min-width: 0; flex: 1; }
+.user-info strong { display: block; font-size: 12.5px; font-weight: 600; }
+.user-info small { display: block; font-size: 11px; color: var(--ink-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ================= 2. 中间业务主舞台（高留白 · 渐进式披露） ================= */
+.main-workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.workspace-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 52px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.topbar-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.topbar-title-group h1 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.topbar-subtitle {
+  font-size: 12px;
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.workspace-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 30px 36px;
+  background: #fbfbfa;
+}
+.workspace-container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+/* 轻量全周期阶段条（极简清爽版） */
+.lifecycle-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.lifecycle-step {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 140ms;
+}
+.lifecycle-step:hover { border-color: var(--border-strong); }
+.lifecycle-step.is-done {
+  background: var(--ok-surface);
+  border-color: #cce8d6;
+  color: var(--ok);
+}
+.lifecycle-step.is-current {
+  background: var(--accent-surface);
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 620;
+}
+.lifecycle-step.is-pending { color: var(--ink-tertiary); }
+
+/* AI 一句话晨报横幅 */
+.morning-brief {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  margin-bottom: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.morning-brief-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent-surface);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+
+/* 首屏 4 核心指标卡 */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  text-align: left;
+  transition: border-color 140ms, transform 140ms, box-shadow 140ms;
+}
+.metric-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 4%);
+}
+.metric-card.is-warn { border-color: var(--warn-border); background: #fffdf8; }
+.metric-card.is-danger { border-color: var(--danger-border); background: #fffafa; }
+.metric-label { font-size: 12px; color: var(--ink-secondary); margin-bottom: 7px; display: flex; justify-content: space-between; }
+.metric-value { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums; }
+.metric-foot { margin-top: 6px; font-size: 11.5px; color: var(--ink-tertiary); }
+
+/* 区块标题 */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 11px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.section-head span {
+  font-size: 12px;
+  color: var(--ink-tertiary);
+}
+
+/* 首屏焦点：Top 3 优先待办行动卡 */
+.focus-list {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.focus-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color 140ms, box-shadow 140ms;
+}
+.focus-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 3%);
+}
+.focus-card-left { min-width: 0; flex: 1; }
+.focus-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.focus-title-row strong { font-size: 13.5px; font-weight: 620; }
+.focus-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+/* 浅层直达：4 个高频智能减负胶囊区 */
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.quick-action-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: all 140ms;
+}
+.quick-action-btn:hover {
+  border-color: var(--accent);
+  background: #f6fbf8;
+  transform: translateY(-1px);
+}
+.quick-action-btn strong { font-size: 12.5px; font-weight: 620; color: var(--ink); }
+.quick-action-btn small { font-size: 11.5px; color: var(--ink-tertiary); line-height: 1.4; }
+
+/* 通用按钮与状态标签 */
+.btn-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 140ms;
+}
+.btn-ai:hover { background: var(--accent-hover); }
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.btn-outline:hover { background: var(--selected); }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag-danger { background: var(--danger-surface); color: var(--danger); }
+.tag-warn { background: var(--warn-surface); color: var(--warn); }
+.tag-ok { background: var(--ok-surface); color: var(--ok); }
+.tag-blue { background: var(--blue-surface); color: var(--blue); }
+.tag-neutral { background: #ededeb; color: var(--ink-secondary); }
+
+/* ================= WBS 渐进式折叠树表（默认仅5行子系统，点击展开工作包三维对账） ================= */
+.clean-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 18px;
+}
+.clean-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.clean-panel-head h3 { margin: 0; font-size: 13.5px; font-weight: 650; }
+
+.wbs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.wbs-table th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-tertiary);
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+}
+.wbs-subsystem-row {
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  transition: background 120ms;
+}
+.wbs-subsystem-row:hover { background: #f7faf8; }
+.wbs-subsystem-row td { padding: 13px 16px; vertical-align: middle; }
+
+.wbs-wp-row {
+  background: #fafaf9;
+  border-bottom: 1px solid #ededeb;
+}
+.wbs-wp-row td { padding: 10px 16px; font-size: 12px; color: #333338; }
+.wp-indent {
+  padding-left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.prog-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 115px;
+}
+.prog-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #e7e7e5;
+  overflow: hidden;
+}
+.prog-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+.prog-fill.is-warn { background: #d9822b; }
+.prog-fill.is-ok { background: var(--ok); }
+
+.deliverable-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--blue-surface);
+  color: var(--blue);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.deliverable-link:hover { filter: brightness(0.95); }
+
+/* 折叠展开提示条 */
+.collapse-toggle-bar {
+  width: 100%;
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  background: var(--surface-subtle);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.collapse-toggle-bar:hover { background: var(--selected); color: var(--ink); }
+
+/* 采购 10 步简洁轨道 */
+.proc-steps-mini {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+.proc-step-pill {
+  padding: 5px 3px;
+  border-radius: 5px;
+  text-align: center;
+  font-size: 10.5px;
+  background: #f1f1ef;
+  color: var(--ink-tertiary);
+}
+.proc-step-pill.is-done { background: var(--ok-surface); color: var(--ok); }
+.proc-step-pill.is-stuck { background: var(--danger-surface); color: var(--danger); font-weight: 700; border: 1px solid var(--danger-border); }
+.proc-step-pill.is-curr { background: var(--warn-surface); color: var(--warn); font-weight: 650; border: 1px solid var(--warn-border); }
+
+/* ================= 3. 右侧常驻极简 AI 助手副驾栏 ================= */
+.right-copilot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+}
+.app-layout.copilot-collapsed .right-copilot {
+  border-left: 0;
+}
+
+.copilot-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  flex-shrink: 0;
+}
+.copilot-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.copilot-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.copilot-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cp-msg-user {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 9px 13px;
+  border-radius: 12px 12px 2px 12px;
+  background: #eef1ed;
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.cp-msg-ai {
+  align-self: flex-start;
+  width: 100%;
+  font-size: 12.5px;
+  line-height: 1.68;
+  color: #27272a;
+}
+.cp-msg-ai p { margin: 0 0 8px; }
+.cp-msg-ai ul { margin: 4px 0 8px; padding-left: 17px; }
+.cp-msg-ai li { margin-bottom: 4px; }
+
+/* 去代码黑话后的极简中文依据折叠条 */
+.cp-trace-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  margin-bottom: 7px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+/* AI 产出的文件成果小卡片（点击滑出大预览抽屉） */
+.cp-artifact-card {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-border);
+  background: #f5faf7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cp-artifact-card strong { display: block; font-size: 12.5px; color: var(--ink); }
+.cp-artifact-card small { display: block; font-size: 11px; color: var(--ink-secondary); margin-top: 2px; }
+
+.copilot-input-area {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.copilot-box {
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  padding: 9px 11px 7px;
+  background: var(--surface);
+}
+.copilot-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgb(36 99 78 / 12%);
+}
+.copilot-box textarea {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: transparent;
+}
+.copilot-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.cp-attach-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+.cp-attach-btn:hover { background: var(--selected); color: var(--ink); }
+.cp-send-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+/* ================= 4. 按需滑出的详情与成品文档预览抽屉（Drawer，看完即关） ================= */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 28%);
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+.drawer-backdrop[hidden] { display: none; }
+
+.drawer-panel {
+  width: min(760px, 92vw);
+  height: 100%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -12px 0 36px rgb(0 0 0 / 12%);
+  animation: slideIn 160ms ease-out;
+}
+@keyframes slideIn {
+  from { transform: translateX(28px); opacity: 0.7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+.drawer-header h3 { margin: 0; font-size: 14.5px; font-weight: 650; }
+.drawer-header small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink-secondary); }
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 26px 32px;
+  background: #f6f7f8;
+}
+
+/* 抽屉内公文、表格与 PPT 预览精致版式 */
+.doc-sheet {
+  background: #fff;
+  border: 1px solid #dcdcd9;
+  border-radius: 10px;
+  padding: 24px 28px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 4%);
+  line-height: 1.78;
+  font-size: 13px;
+}
+.red-header {
+  text-align: center;
+  color: #c81d25;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #c81d25;
+  margin-bottom: 16px;
+}
+.slide-preview {
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #0e3529 0%, #1d5946 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.slide-content-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 12px;
+}
+
+/* 窄视口与手机微信端全适配（PC三栏 ➔ 手机端顶部紧凑导航 + 底部悬浮AI助手抽屉） */
+@media (max-width: 1150px) {
+  .app-layout { --sidebar-w: 198px; --copilot-w: 312px; }
+  .metrics-row, .quick-actions-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 860px) {
+  html, body { overflow: auto; height: auto; min-height: 100%; }
+  .app-layout {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .left-nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 10px 12px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    background: rgba(243, 243, 242, 0.96);
+    backdrop-filter: blur(8px);
+  }
+  .brand-row {
+    margin-bottom: 8px;
+    justify-content: space-between;
+  }
+  .perspective-switch { margin-bottom: 8px; }
+  .project-selector-box { margin-bottom: 8px; }
+  .project-selector-box label, .nav-section-title, .nav-footer { display: none; }
+  .nav-menu {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-menu::-webkit-scrollbar { display: none; }
+  .nav-item {
+    width: auto;
+    flex-shrink: 0;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.65);
+  }
+  .nav-item.is-active {
+    border-color: var(--accent);
+    background: var(--surface);
+    color: var(--accent);
+  }
+  .workspace-topbar {
+    height: auto;
+    min-height: 46px;
+    padding: 10px 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .topbar-title-group { flex-direction: column; gap: 2px; }
+  .topbar-title-group h1 { font-size: 15px; white-space: normal; }
+  .topbar-subtitle { white-space: normal; }
+  #btn-toggle-copilot { display: none; }
+  .workspace-scroll {
+    overflow: visible;
+    padding: 14px 14px 82px;
+  }
+  .lifecycle-strip {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lifecycle-step { flex: 0 0 185px; }
+  .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 18px; }
+  .metric-card { padding: 12px; }
+  .metric-value { font-size: 19px; }
+  .focus-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 13px 14px;
+  }
+  .focus-card .btn-ai, .focus-card .btn-outline {
+    width: 100%;
+    justify-content: center;
+    padding: 8px 12px;
+  }
+  .quick-actions-grid { grid-template-columns: 1fr 1fr !important; gap: 8px; }
+  .wbs-table { min-width: 640px; }
+  .proc-steps-mini { grid-template-columns: repeat(5, 1fr); }
+
+  /* 手机端右侧 AI 副驾改为底部滑出浮层 */
+  .right-copilot {
+    display: none;
+    position: fixed;
+    inset: 10dvh 0 0 0;
+    z-index: 45;
+    border-left: 0;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 36px rgb(0 0 0 / 18%);
+  }
+  .right-copilot.mobile-open {
+    display: flex;
+  }
+  .copilot-mobile-close {
+    display: inline-flex;
+    padding: 4px 9px;
+    font-size: 12px;
+    border-radius: 6px;
+    background: var(--selected);
+  }
+  .mobile-fab-ai {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    position: fixed;
+    right: 16px;
+    bottom: 18px;
+    z-index: 40;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 620;
+    box-shadow: 0 6px 20px rgb(36 99 78 / 34%);
+  }
+  .drawer-panel {
+    width: 100vw;
+  }
+  .drawer-header { padding: 12px 14px; flex-wrap: wrap; }
+  .drawer-body { padding: 14px 14px 28px; }
+  .doc-sheet { padding: 16px 16px; }
+}
+
+</style>
+</head>
+<body>
+  <div class="app-layout" id="app-layout">
+    <!-- 1. 左侧/移动端顶部极简导航栏 -->
+    <aside class="left-nav" aria-label="主导航">
+      <div class="brand-row">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <img src="data:image/png;base64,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" alt="SmartHub" />
+          <strong>SmartHub</strong>
+          <span class="brand-sub">项目助手</span>
+        </div>
+        <button type="button" class="version-badge-btn" data-open-drawer="changelog" title="点击查看版本更新记录">
+          v2.1 · 12-10
+        </button>
+      </div>
+
+      <!-- 显性双视角切换开关 -->
+      <div class="perspective-switch" role="tablist" aria-label="角色视角切换">
+        <button type="button" class="perspective-btn is-active" data-perspective="pm">项目经理</button>
+        <button type="button" class="perspective-btn" data-perspective="pmo">项目 PMO</button>
+      </div>
+
+      <!-- 当前项目切换器（仅 PM 视角显示） -->
+      <div class="project-selector-box" id="project-selector-box">
+        <label for="project-select">当前操盘项目</label>
+        <select id="project-select" class="project-select">
+          <option value="guokexin">国科信数据治理集成项目</option>
+          <option value="bim">市BIM平台一期项目</option>
+        </select>
+      </div>
+
+      <div class="nav-section-title" id="nav-section-title">单项目全周期管理</div>
+      <nav class="nav-menu" id="nav-menu"></nav>
+
+      <footer class="nav-footer" id="nav-footer"></footer>
+    </aside>
+
+    <!-- 2. 中间清爽业务主舞台（渐进式披露） -->
+    <main class="main-workspace">
+      <header class="workspace-topbar">
+        <div class="topbar-title-group">
+          <h1 id="topbar-title">今日概览</h1>
+          <span class="topbar-subtitle" id="topbar-subtitle"></span>
+        </div>
+        <div class="topbar-actions" id="topbar-actions"></div>
+      </header>
+      <div class="workspace-scroll">
+        <div class="workspace-container" id="workspace-container"></div>
+      </div>
+    </main>
+
+    <!-- 3. 右侧常驻极简 AI 助手副驾栏（手机端为底部滑出浮层） -->
+    <aside class="right-copilot" aria-label="AI 助手副驾">
+      <header class="copilot-header">
+        <div class="copilot-title">
+          <span class="copilot-dot"></span>
+          <span id="copilot-role-title">项目 AI 助手</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:11px;color:var(--ink-tertiary);">集团制度约束已生效</span>
+          <button type="button" class="copilot-mobile-close" id="btn-copilot-mobile-close">✕ 收起</button>
+        </div>
+      </header>
+      <div class="copilot-messages" id="copilot-messages"></div>
+      <div class="copilot-input-area">
+        <div class="copilot-box">
+          <textarea id="copilot-input" placeholder="随时问制度红线、问合同细节，或点击下方投喂文件即办…"></textarea>
+          <div class="copilot-toolbar">
+            <button type="button" class="cp-attach-btn" id="btn-cp-upload">📎 投喂统计表 / 纪要文件</button>
+            <button type="button" class="cp-send-btn" id="btn-cp-send" title="发送 (Enter)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 10 6-6 6 6"/><path d="M12 4v16"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 手机端悬浮唤起 AI 助手按钮 -->
+  <button type="button" class="mobile-fab-ai" id="btn-mobile-fab-ai">
+    ✨ AI 助手
+  </button>
+
+  <!-- 4. 按需滑出式详情与成品文档预览抽屉（看完即收，不占主屏） -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden>
+    <section class="drawer-panel" aria-label="详情与文档预览">
+      <header class="drawer-header">
+        <div style="min-width:0;flex:1;">
+          <h3 id="drawer-title">文档预览</h3>
+          <small id="drawer-subtitle"></small>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div id="drawer-actions" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          <button type="button" class="btn-outline" id="btn-close-drawer">✕ 关闭</button>
+        </div>
+      </header>
+      <div class="drawer-body" id="drawer-body"></div>
+    </section>
+  </div>
+
+  <script>
+/* ==========================================================================
+   SmartHub 项目助手 V2 —— 双视角（PM 单项目操盘 / PMO 全局治理）业务 Mock 数据集
+   遵循软件与系统集成标准 WBS 术语体系、渐进式信息披露及正向温暖职场表达规范
+   ========================================================================== */
+
+window.SMARTHUB_V2_DATA = {
+  /* ---------------- 项目经理（PM）视角数据 ---------------- */
+  pmProjects: {
+    guokexin: {
+      id: 'guokexin',
+      name: '国科信多源政务数据采购及治理集成项目',
+      shortName: '国科信数据治理集成项目',
+      customer: '国科信（政务数据资源管理部门）',
+      pm: '汪涛',
+      contractWan: '3,680.00',
+      paidWan: '1,472.00',
+      paidPct: '40.0%',
+      budgetCostWan: '2,760.00',
+      actualCostWan: '1,683.60',
+      costPct: '61.0%',
+      usedDays: 2680,
+      planDays: 4000,
+      daysPct: '67.0%',
+      overallProgress: '50.2%',
+      gatesPassed: 10,
+      gatesTotal: 18,
+      delivDone: 18,
+      delivReq: 27,
+      delivPct: '66.7%',
+      activeComplaints: 1,
+      morningBrief: '项目主线架构与首批数据入湖进展正常（加权总进度 50.2%）；今日请重点关注 1 宗甲方书面关切限时复函，以及「S3 数据采集治理专项」下 WP3.3 工作包的工时超耗与采购停滞卡点。',
+      lifecycle: [
+        { step: 1, name: '立项与基线核定', gateInfo: 'G01-G03 已过', state: 'done' },
+        { step: 2, name: '需求与架构设计', gateInfo: 'G04-G07 已过', state: 'done' },
+        { step: 3, name: '采购与研发实现', gateInfo: 'G08-G10 已过 · 2项待办', state: 'current' },
+        { step: 4, name: '集成联调与初验', gateInfo: 'G13-G15 未到', state: 'pending' },
+        { step: 5, name: '试运行与终验归档', gateInfo: 'G16-G18 未到', state: 'pending' }
+      ],
+      topFocus: [
+        {
+          id: 'focus-complaint',
+          tag: '二级客诉督办 · 剩 18 小时',
+          tagClass: 'tag-danger',
+          title: '甲方数据资源处来函关切：14 委办局历史存量库清洗滞后影响月底试联调',
+          desc: '已自动关联根因：受第 3 采购包（420 万清洗服务）招采请示排议题停滞 9 天影响。建议今日先行发出阶段保障复函并锁定静态沙箱过渡方案。',
+          actionKey: 'act-complaint-reply',
+          btnText: '✨ AI 拟定复函与化解方案'
+        },
+        {
+          id: 'focus-wbs-invert',
+          tag: 'WBS 工时倒挂预警',
+          tagClass: 'tag-warn',
+          title: '工作包 WP3.3（存量数据清洗质检）交付进度 25.0%，但团队工时已耗 80.0%',
+          desc: '内部工程师持续代垫手工脚本清洗并应对客户口头新增的 3 类实时流试算，工时消耗超进度 55 个百分点，需尽快用双周例会纪要锁定需求边界。',
+          actionKey: 'act-change-boundary',
+          btnText: '✨ 查看实战锦囊与确权话术'
+        },
+        {
+          id: 'focus-proc-stuck',
+          tag: '采购流程停滞 9 天',
+          tagClass: 'tag-danger',
+          title: '第 3 采购包《多源政务数据清洗与质检服务（420.00 万）》卡在招采会请示排期',
+          desc: '已为您完成《集团采购管理制度》§5.1 合规要件核验，可一键生成标准红头《招采会立项请示》加快排会。',
+          actionKey: 'act-proc-doc',
+          btnText: '✨ 一键起草招采请示'
+        }
+      ],
+      /* L2 子系统/交付专项 -> L3 工作包（Work Package）三维对账表（100% 数值闭合） */
+      subsystems: [
+        {
+          id: 'S1',
+          name: 'S1 总体架构与数据标准专项',
+          progress: 100.0,
+          budgetWan: '140.00',
+          actualWan: '140.00',
+          usedDays: 320,
+          planDays: 330,
+          daysPct: '97.0%',
+          delivDone: 4,
+          delivReq: 4,
+          health: 'ok',
+          healthText: '已完结齐套',
+          wps: [
+            {
+              code: 'WP1.1', name: '总体技术架构与集成蓝图设计', progress: 100,
+              budget: '80.00', actual: '80.00', usedDays: 175, planDays: 180,
+              delivDone: 2, delivReq: 2, gate: 'G04 已通过', health: 'ok',
+              deliverables: ['《总体技术架构设计说明书 v1.2》（已归档）', '《专家评审签字意见表》（已归档）'],
+              l4Tasks: ['全部 18 项架构与接口规范子任务均已 100% 闭环']
+            },
+            {
+              code: 'WP1.2', name: '多源政务数据元与入湖质检标准', progress: 100,
+              budget: '60.00', actual: '60.00', usedDays: 145, planDays: 150,
+              delivDone: 2, delivReq: 2, gate: 'G05 已通过', health: 'ok',
+              deliverables: ['《政务数据元标准规范汇编》（已归档）', '《供应商工作界面划分矩阵表》（已归档）'],
+              l4Tasks: ['全部 14 项标准编制子任务已闭环']
+            }
+          ]
+        },
+        {
+          id: 'S2',
+          name: 'S2 云网底座与安全沙箱专项',
+          progress: 75.5,
+          budgetWan: '280.00',
+          actualWan: '220.00',
+          usedDays: 360,
+          planDays: 440,
+          daysPct: '81.8%',
+          delivDone: 4,
+          delivReq: 5,
+          health: 'warn',
+          healthText: '测评包询价滞后',
+          wps: [
+            {
+              code: 'WP2.1', name: '政务云专区计算存储与网络隔离部署', progress: 100,
+              budget: '195.00', actual: '195.00', usedDays: 250, planDays: 260,
+              delivDone: 3, delivReq: 3, gate: 'G08 已通过', health: 'ok',
+              deliverables: ['《云资源开通核验单》（已归档）', '《网络双环境隔离拓扑图》（已归档）', '《堡垒机安全基线报告》（已归档）'],
+              l4Tasks: ['云主机、数据库与安全网关 22 项部署任务已完成']
+            },
+            {
+              code: 'WP2.2', name: '隐私计算与安全沙箱合规测评（关联第 8 采购包）', progress: 40,
+              budget: '85.00', actual: '25.00', usedDays: 110, planDays: 180,
+              delivDone: 1, delivReq: 2, gate: 'G12 临期预警', health: 'warn',
+              deliverables: ['《安全沙箱部署初验记录》（已归档）', '《第三方合规密评与沙箱测评报告》（待提交 · 缺件）'],
+              l4Tasks: ['L4-2.2.1 沙箱节点连通性调试（已完成）', 'L4-2.2.2 隐私求交算法压测（进行中 60%）', 'L4-2.2.3 第三方测评机构进场扫描（延期 · 等第8包商务询价定标）']
+            }
+          ]
+        },
+        {
+          id: 'S3',
+          name: 'S3 多源数据采集与治理入湖专项',
+          progress: 53.9,
+          budgetWan: '1,920.00',
+          actualWan: '1,136.00',
+          usedDays: 1210,
+          planDays: 1530,
+          daysPct: '79.1%',
+          delivDone: 6,
+          delivReq: 9,
+          health: 'danger',
+          healthText: 'WP3.3 工时倒挂 · 关联客诉',
+          wps: [
+            {
+              code: 'WP3.1', name: '城市时空地理基底矢量数据采购与入库（第 1 采购包）', progress: 80,
+              budget: '860.00', actual: '688.00', usedDays: 380, planDays: 460,
+              delivDone: 3, delivReq: 3, gate: 'G09 已通过', health: 'ok',
+              deliverables: ['《时空基底分包合同》（已归档）', '《首批次矢量入库清单》（已归档）', '《空间坐标系质检合格单》（已归档）'],
+              l4Tasks: ['首批 160 图层已入湖，剩余增量图层按月同步']
+            },
+            {
+              code: 'WP3.2', name: '宏观经济与产业链专题库接入（第 2 采购包）', progress: 70,
+              budget: '640.00', actual: '448.00', usedDays: 310, planDays: 420,
+              delivDone: 2, delivReq: 3, gate: '正常推进', health: 'ok',
+              deliverables: ['《产业专题库授权协议》（已归档）', '《首批80张核心表映射文档》（已归档）', '《全量历史回溯核验报告》（编制中）'],
+              l4Tasks: ['核心指标表已完成，剩余 12 张外贸统计表本周五完成映射']
+            },
+            {
+              code: 'WP3.3', name: '14 委办局存量数据标准化清洗与质检（关联第 3 采购包）', progress: 25,
+              budget: '420.00', actual: '0.00', usedDays: 520, planDays: 650,
+              delivDone: 1, delivReq: 3, gate: 'G11/G12 红灯阻塞', health: 'danger',
+              deliverables: ['《14委办局源端库表摸底清单》（已归档）', '《存量数据清洗规则脚本集》（缺件 · 滞后）', '《入湖数据质量核验报告》（缺件 · 滞后）'],
+              l4Tasks: [
+                'L5-3.3.1.2 市场监管与人口关联表空值修复脚本（延期 4 天 · 自有人员代垫开发）',
+                'L5-3.3.2.1 历史证照非结构化证照 OCR 抽检（阻塞 · 待第3包清洗服务商进场）',
+                'L5-3.3.4.1 甲方口头新增 3 类实时政务流沙箱试算（计划外耗用 115 人天 · 待例会确权封顶）'
+              ]
+            }
+          ]
+        },
+        {
+          id: 'S4',
+          name: 'S4 核心业务应用平台研发子系统',
+          progress: 48.2,
+          budgetWan: '330.00',
+          actualWan: '187.60',
+          usedDays: 730,
+          planDays: 1000,
+          daysPct: '73.0%',
+          delivDone: 3,
+          delivReq: 5,
+          health: 'warn',
+          healthText: '接口边界返工',
+          wps: [
+            {
+              code: 'WP4.1', name: '数据资产目录与元数据血缘治理模块', progress: 60,
+              budget: '220.00', actual: '132.60', usedDays: 460, planDays: 580,
+              delivDone: 2, delivReq: 3, gate: '研发联调中', health: 'ok',
+              deliverables: ['《资产目录 SRS 需求规格书》（已归档）', '《血缘图谱引擎概要设计》（已归档）', '《模块单元测试报告》（待归档）'],
+              l4Tasks: ['千万级血缘边增量解析优化已在周例会确认闭环']
+            },
+            {
+              code: 'WP4.2', name: '跨部门数据共享交换与接口服务网关', progress: 32,
+              budget: '110.00', actual: '55.00', usedDays: 270, planDays: 420,
+              delivDone: 1, delivReq: 2, gate: '工时偏高预警', health: 'warn',
+              deliverables: ['《服务网关接口协议规范》（已归档）', '《多应用方接口联调确认单》（缺件）'],
+              l4Tasks: ['L5-4.2.1.5 消费端 JSON 格式组装适配器（存在供应商边界推诿，建议按 G05 界面矩阵裁决）']
+            }
+          ]
+        },
+        {
+          id: 'S5',
+          name: 'S5 系统集成联调与试运行保障',
+          progress: 5.7,
+          budgetWan: '90.00',
+          actualWan: '0.00',
+          usedDays: 60,
+          planDays: 700,
+          daysPct: '8.6%',
+          delivDone: 1,
+          delivReq: 4,
+          health: 'ok',
+          healthText: '按计划筹备',
+          wps: [
+            {
+              code: 'WP5.1', name: '多供应商全链路集成联调与性能压测', progress: 10,
+              budget: '50.00', actual: '0.00', usedDays: 60, planDays: 400,
+              delivDone: 1, delivReq: 2, gate: '12月下旬启动', health: 'ok',
+              deliverables: ['《总集联调测试大纲草案》（已归档）', '《全链路性能压测报告》（未到期）'],
+              l4Tasks: ['联调测试环境准备就绪']
+            },
+            {
+              code: 'WP5.2', name: '用户培训、初验终验与驻场运行保障', progress: 0,
+              budget: '40.00', actual: '0.00', usedDays: 0, planDays: 300,
+              delivDone: 0, delivReq: 2, gate: '2027-Q1/Q2', health: 'ok',
+              deliverables: ['《用户操作手册与培训签到表》（未到期）', '《竣工验收与项目复盘总结》（未到期）'],
+              l4Tasks: ['未进入该阶段']
+            }
+          ]
+        }
+      ],
+      /* 客户服务与客诉数据 */
+      complaints: [
+        {
+          id: 'CMP-20261209-01',
+          level: '二级客诉（甲方处室正式工作联系函）',
+          countdown: '距 24h 书面响应时限剩余 18 小时',
+          date: '2026-12-09 16:30 接收',
+          source: '甲方 · 数据资源管理处',
+          summary: '反映首批 14 个委办局历史存量库数据清洗入湖进度滞后原沟通预期，担忧影响 12 月底跨部门共享交换试联调演示节点，要求项目组于 12 月 10 日下班前书面反馈保障措施。',
+          rootCause: 'AI 穿透关联：直接卡点为内部第 3 采购包（420 万清洗服务）在招采会请示排议题环节已停滞 9 个工作日，外部清洗人力未能进场。',
+          status: '待发复函与排期兜底'
+        }
+      ],
+      customerChanges: [
+        {
+          id: 'CHG-01',
+          date: '2026-12-09',
+          title: '甲方业务处室口头要求新增“3 类实时政务流数据清洗接入”（未签书面变更单）',
+          estImpact: '预估新增约 48.00 万元工作量（属合同附件二目录外新增，达集团二级重大变更备案线）',
+          status: '待通过双周例会纪要软性确权'
+        },
+        {
+          id: 'CHG-02',
+          date: '2026-10-22',
+          title: '空间地理基底坐标系由地方独立坐标统一转换至 CGCS2000 标准补充说明',
+          estImpact: '合同内技术规格细化（0 新增预算）',
+          status: '已通过第 8 期例会纪要双方会签闭环'
+        }
+      ],
+      /* 异常采购包（默认只展示这 2 个停滞包，其余 10 个正常包折叠） */
+      stuckProcurements: [
+        {
+          code: 'PKG-03',
+          name: '第 3 采购包：多源政务数据标准化清洗与质检治理服务',
+          budget: '420.00 万元',
+          wpRef: '关联 WP3.3',
+          stuckStep: 4,
+          stuckDays: 9,
+          statusText: '卡在第 4 步：招采会请示排议题（停滞 9 个工作日 · 引发甲方来函关切）',
+          steps: ['1.需求提报', '2.预算核验', '3.立项会签', '4.招采请示', '5.商务询价', '6.采购文件', '7.挂网开标', '8.结果定标', '9.合同会签', '10.履约付款']
+        },
+        {
+          code: 'PKG-08',
+          name: '第 8 采购包：政务数据隐私计算与安全沙箱合规测评服务',
+          budget: '85.00 万元',
+          wpRef: '关联 WP2.2',
+          stuckStep: 6,
+          stuckDays: 6,
+          statusText: '卡在第 6 步：第 3 轮商务询价与比价确认（停滞 6 个工作日）',
+          steps: ['1.需求提报', '2.预算核验', '3.立项会签', '4.招采请示', '5.立项批复', '6.商务询价', '7.采购文件', '8.结果审定', '9.合同会签', '10.履约付款']
+        }
+      ]
+    },
+
+    bim: {
+      id: 'bim',
+      name: '深圳市工程项目全生命周期 BIM 平台（一期）',
+      shortName: '市BIM平台一期项目',
+      customer: '市住建与工程建设主管部门',
+      pm: '陈立',
+      contractWan: '11,757.00',
+      paidWan: '4,702.80',
+      paidPct: '40.0%',
+      budgetCostWan: '8,800.00',
+      actualCostWan: '5,104.00',
+      costPct: '58.0%',
+      usedDays: 6120,
+      planDays: 9600,
+      daysPct: '63.8%',
+      overallProgress: '60.0%',
+      gatesPassed: 11,
+      gatesTotal: 18,
+      delivDone: 24,
+      delivReq: 30,
+      delivPct: '80.0%',
+      activeComplaints: 1,
+      morningBrief: '市 BIM 平台一期总体交付进度 60.0%（289 份过程文档已入库），成本与工时水位均衡；本周需重点闭环甲方关于“大体量构件模型浏览器端加载慢”的试运行体验反馈。',
+      lifecycle: [
+        { step: 1, name: '立项与基线核定', gateInfo: '已过', state: 'done' },
+        { step: 2, name: '需求与架构设计', gateInfo: '已过', state: 'done' },
+        { step: 3, name: '采购与研发实现', gateInfo: '已过', state: 'done' },
+        { step: 4, name: '集成联调与初验', gateInfo: '进行中 · 1项体验优化', state: 'current' },
+        { step: 5, name: '试运行与终验归档', gateInfo: '未到', state: 'pending' }
+      ],
+      topFocus: [
+        {
+          id: 'bim-focus-1',
+          tag: '三级客户反馈 · 剩 36 小时',
+          tagClass: 'tag-warn',
+          title: '试点区住建窗口反馈：超 50 万构件大型综合体 BIM 模型首屏加载超 25 秒',
+          desc: '图形引擎研发组已定位为 LOD 分级流式加载缓存未开启，建议生成专项优化答复说明与下周补丁排期报送客户。',
+          actionKey: 'act-complaint-reply',
+          btnText: '✨ AI 拟定技术答复函'
+        }
+      ],
+      subsystems: [
+        {
+          id: 'S1', name: 'S1 BIM 数据标准与报建审查规则体系', progress: 100.0,
+          budgetWan: '1,200.00', actualWan: '1,200.00', usedDays: 1150, planDays: 1200, daysPct: '95.8%',
+          delivDone: 8, delivReq: 8, health: 'ok', healthText: '已完结齐套', wps: []
+        },
+        {
+          id: 'S2', name: 'S2 自主轻量化图形渲染与三维引擎子系统', progress: 65.0,
+          budgetWan: '3,600.00', actualWan: '2,200.00', usedDays: 2450, planDays: 3500, daysPct: '70.0%',
+          delivDone: 8, delivReq: 10, health: 'warn', healthText: '大模型加载调优中', wps: []
+        },
+        {
+          id: 'S3', name: 'S3 全生命周期协同审批与竣工归档平台', progress: 52.0,
+          budgetWan: '4,000.00', actualWan: '1,704.00', usedDays: 2520, planDays: 4900, daysPct: '51.4%',
+          delivDone: 8, delivReq: 12, health: 'ok', healthText: '按计划推进', wps: []
+        }
+      ],
+      complaints: [
+        {
+          id: 'CMP-20261208-03',
+          level: '三级客户意见（试点用户试用问题单）',
+          countdown: '距 72h 整改答复剩余 36 小时',
+          date: '2026-12-08 15:00 接收',
+          source: '试点区工程报建窗口',
+          summary: '超大体量综合体 BIM 模型首次打开加载耗时超过 25 秒，希望优化至 8 秒以内。',
+          rootCause: '图形引擎子系统 LOD 增量切片缓存参数需针对内网带宽调优。',
+          status: '补丁压测中'
+        }
+      ],
+      customerChanges: [],
+      stuckProcurements: []
+    }
+  },
+
+  /* ---------------- 项目 PMO（质量部 / 集团管理层）视角数据 ---------------- */
+  pmoData: {
+    morningBrief: '全集团纳入监控的 4 个重点示范在建项目（合同总额 2.32 亿元）整体门禁合规率 94.3%、交付物齐套率 82.2%；当前有 2 宗未闭环客诉督办（其中 1 宗由招采审批停滞外溢引发），今日已通过智能取数响应 3 项跨部门统计需求，零向一线派表。',
+    portfolio: [
+      { id: 'guokexin', name: '国科信多源政务数据采购及治理集成项目', pm: '汪涛', customer: '国科信', contractWan: '3,680.00', progress: '50.2%', manDayPct: '67.0%', costHealth: 'warn', costHealthText: '工时超进度 +16.8%', deliv: '18 / 27 (66.7%)', gates: '10 / 12 达标', complaints: 1, status: 'danger', statusText: '红灯关注' },
+      { id: 'bim', name: '深圳市工程项目全生命周期 BIM 平台（一期）', pm: '陈立', customer: '市住建主管部门', contractWan: '11,757.00', progress: '60.0%', manDayPct: '63.8%', costHealth: 'ok', costHealthText: '投入产出均衡', deliv: '24 / 30 (80.0%)', gates: '11 / 12 达标', complaints: 1, status: 'warn', statusText: '黄灯跟踪' },
+      { id: 'traffic', name: '全市智慧交通新一代信控联调平台项目', pm: '林志远', customer: '市交警与交通部门', contractWan: '4,850.00', progress: '74.5%', manDayPct: '72.0%', costHealth: 'ok', costHealthText: '成本工时受控', deliv: '21 / 24 (87.5%)', gates: '14 / 14 达标', complaints: 0, status: 'ok', statusText: '正常绿灯' },
+      { id: 'pipe', name: '城市地下市政管网数字孪生平台（二期）', pm: '赵明辉', customer: '市水务与市政部门', contractWan: '2,920.00', progress: '88.0%', manDayPct: '85.5%', costHealth: 'ok', costHealthText: '成本工时受控', deliv: '25 / 26 (96.2%)', gates: '15 / 15 达标', complaints: 0, status: 'ok', statusText: '正常绿灯' }
+    ],
+    allComplaints: [
+      {
+        id: 'CMP-20261209-01',
+        project: '国科信多源政务数据采购及治理集成项目',
+        pm: '汪涛',
+        customer: '国科信 · 数据资源管理处',
+        level: '二级客诉（正式来函）',
+        tagClass: 'tag-danger',
+        countdown: '剩余 18 小时需书面复函',
+        summary: '14 委办局存量数据清洗入湖进度滞后影响月底试联调',
+        internalBottleneck: '集团招采排会环节：第 3 采购包（420 万）请示审批已停滞 9 个工作日',
+        actionStatus: '项目组已通过 AI 生成整改复函草案，待 PMO 协同招采办优先排会'
+      },
+      {
+        id: 'CMP-20261208-03',
+        project: '深圳市工程项目全生命周期 BIM 平台（一期）',
+        pm: '陈立',
+        customer: '试点区工程报建窗口',
+        level: '三级反馈（试用体验单）',
+        tagClass: 'tag-warn',
+        countdown: '剩余 36 小时需反馈补丁',
+        summary: '超大体量综合体 BIM 模型浏览器首屏加载超 25 秒',
+        internalBottleneck: '图形引擎子系统 LOD 切片缓存配置待热更',
+        actionStatus: '研发补丁已完成内测（提速至 6.2 秒），周五晚间窗口发布'
+      }
+    ],
+    bestPractices: [
+      {
+        code: 'BP-019',
+        title: '政务客户“集体决策不单签变更签证单 + 多供应商界面推诿”软性确权三步法',
+        contributor: '政企大数据标杆交付组 · 周毅 / 资深项目经理团队分享',
+        citations: '近一月赋能一线项目 19 次 · 好评率 95%',
+        summary: '不强逼业务处室单签签证单，改用《双周例会纪要》将口头新增需求定性为“阶段探索项（本期仅提供静态沙箱验证，正式开发待专项预算核定）”，并援引立项期会签的《供应商工作界面矩阵》挡回下游消费端格式改装摊派。'
+      },
+      {
+        code: 'BP-024',
+        title: '内部外采分包审批滞后期的“客户预期透明管理与过渡沙箱交付”客诉化解指南',
+        contributor: '智慧城市重大专项组 · 陈立 / 标杆项目复盘沉淀',
+        citations: '近一月赋能一线项目 14 次 · 成功化解 3 起潜在客诉升级',
+        summary: '当内部招采流程导致外协人力迟延进场时，切忌对客户隐瞒拖延至节点爆雷；提前 10 天主动以“核心高优库表先行手工打样 + 分批次联调排期表”向客户发函对齐，将单点大节点拆解为可控双周小交付。'
+      }
+    ]
+  },
+
+  /* 抽屉式成品预览数据源 */
+  prefillSheetRows: [
+    { code: 'M-01', name: '城市时空地理基底高精度矢量数据包', wp: 'WP3.1', budget: '860.00', source: '主合同附件二 P.34', state: '已签约履约 (80%)', confirm: false },
+    { code: 'M-02', name: '宏观经济与产业链专题数据服务授权', wp: 'WP3.2', budget: '640.00', source: '主合同附件二 P.37', state: '已签约履约 (70%)', confirm: false },
+    { code: 'M-03', name: '14委办局政务数据标准化清洗与质检服务', wp: 'WP3.3', budget: '420.00', source: '主合同附件三 P.51', state: '招采请示停滞9天（待核对备注）', confirm: true },
+    { code: 'M-04', name: '数据资产目录、血缘与共享网关软件研发', wp: 'WP4.1/4.2', budget: '330.00', source: '主合同附件三 P.56', state: '研发中（含客户新增3类流待确权）', confirm: true },
+    { code: 'M-05', name: '政务云底座部署与隐私安全沙箱合规测评', wp: 'WP2.1/2.2', budget: '280.00', source: '主合同附件四 P.68', state: '云已完结；测评包询价停滞6天', confirm: true },
+    { code: 'M-06', name: '顶层标准设计、总集联调与三年运行保障', wp: 'WP1/WP5', budget: '230.00', source: '主合同附件五 P.79', state: '标准已完结；联调筹备中', confirm: false }
+  ]
+};
+
+</script>
+<script>
+/* ==========================================================================
+   SmartHub 项目助手 V2 —— 双视角 · 渐进式披露交互控制器
+   ========================================================================== */
+
+(function () {
+  const D = window.SMARTHUB_V2_DATA;
+
+  const state = {
+    perspective: 'pm',          // 'pm' | 'pmo'
+    projectId: 'guokexin',      // 'guokexin' | 'bim'
+    pmMenu: 'overview',         // 'overview' | 'wbs' | 'customer' | 'procurement' | 'materials'
+    pmoMenu: 'risk',            // 'risk' | 'complaints' | 'query' | 'ledger' | 'practices'
+    expandedSubsystems: new Set(['S3']), // WBS页默认仅展开有异常的S3，其余4行清爽折叠
+    showHealthyProcs: false,    // 采购页默认折叠其余10个正常包
+    showHistoryComplaints: false,
+    copilotCollapsed: false,
+    confirmedPrefill: false,
+    chatMessages: [],
+    drawer: null                // { title, subtitle, html, downloadFnName }
+  };
+
+  function proj() {
+    return D.pmProjects[state.projectId] || D.pmProjects.guokexin;
+  }
+
+  /* 初始化每个视角清爽的欢迎首条对话 */
+  function resetDefaultChat() {
+    if (state.perspective === 'pm') {
+      const p = proj();
+      state.chatMessages = [
+        {
+          role: 'ai',
+          trace: `已同步《主合同》与近期例会纪要 · 关联集团项目管理制度库`,
+          html: `<p>您好，${p.pm}经理。我已完成 <strong>${p.shortName}</strong> 今日状态核查：</p>
+                 <ul>
+                   <li><strong>客户关切</strong>：数据资源处工作联系函距 24h 复函节点还剩 <strong>18 小时</strong>；</li>
+                   <li><strong>WBS 偏差</strong>：<code>WP3.3</code> 工作包工时消耗（80%）明显高于交付进度（25%）。</li>
+                 </ul>
+                 <p>您可以直接点击左侧待办卡上的 <strong>「✨ AI 协助处理」</strong>，或把刚收到的<strong>会议录音、线下进度表、职能统计空表</strong>发给我处理。</p>`
+        }
+      ];
+    } else {
+      state.chatMessages = [
+        {
+          role: 'ai',
+          trace: `已聚合全集团在建项目安全摘要与制度案例库`,
+          html: `<p>您好！当前在建重点项目整体门禁合规率 <strong>94.3%</strong>，有 <strong>2 宗未闭环客诉</strong> 处于限时督办中。</p>
+                 <p>如需汇总跨项目合同物料、采购进展或交付物台账，请直接告诉我统计口径——<strong>我直接跨项目为您生成汇总表，无需再向一线项目经理派发 Excel</strong>。</p>`
+        }
+      ];
+    }
+  }
+
+  /* CSV / 文本真实下载 */
+  function downloadFile(filename, content, mime = 'text/csv;charset=utf-8;') {
+    const blob = new Blob(['\uFEFF' + content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+
+  /* ================= 1. 渲染左侧极简导航 ================= */
+  function renderLeftNav() {
+    document.querySelectorAll('[data-perspective]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.perspective === state.perspective);
+    });
+
+    const projBox = document.getElementById('project-selector-box');
+    const navMenu = document.getElementById('nav-menu');
+    const navTitle = document.getElementById('nav-section-title');
+    const footerBox = document.getElementById('nav-footer');
+
+    if (state.perspective === 'pm') {
+      const p = proj();
+      projBox.hidden = false;
+      document.getElementById('project-select').value = state.projectId;
+      navTitle.textContent = '单项目全周期管理';
+
+      const items = [
+        { id: 'overview', label: '今日概览', icon: 'M3 12l9-9 9 9M5 10v10h14V10' },
+        { id: 'wbs', label: 'WBS 与交付进度', icon: 'M4 6h16M4 12h16M4 18h10', pill: state.projectId === 'guokexin' ? '1项倒挂' : '', pillCls: 'is-warn' },
+        { id: 'customer', label: '客户服务与客诉', icon: 'M21 11.5a8.4 8.4 0 0 1-9 8.5H4l3-3.5A8 8 0 1 1 21 11.5Z', pill: `${p.activeComplaints}宗待办`, pillCls: 'is-danger' },
+        { id: 'procurement', label: '采购与成本资源', icon: 'M4 7h16M4 11h16M7 15h4m4 0h2M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z' },
+        { id: 'materials', label: '项目资料与交付物', icon: 'M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z' }
+      ];
+
+      navMenu.innerHTML = items.map(it => `
+        <button type="button" class="nav-item ${state.pmMenu === it.id ? 'is-active' : ''}" data-pm-menu="${it.id}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it.icon}"/></svg>
+          <span class="nav-label">${it.label}</span>
+          ${it.pill ? `<span class="nav-pill ${it.pillCls}">${it.pill}</span>` : ''}
+        </button>
+      `).join('');
+
+      footerBox.innerHTML = `
+        <span class="user-dot">${p.pm.slice(0, 1)}</span>
+        <div class="user-info">
+          <strong>${p.pm}（项目经理）</strong>
+          <small>${p.shortName}</small>
+        </div>
+      `;
+    } else {
+      projBox.hidden = true;
+      navTitle.textContent = '全集团项目治理与赋能';
+
+      const items = [
+        { id: 'risk', label: '全局风控概览', icon: 'M4 20h16M6 16v-5m6 5V7m6 9v-8' },
+        { id: 'complaints', label: '客诉督办与客户服务', icon: 'M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', pill: '2宗督办', pillCls: 'is-danger' },
+        { id: 'query', label: '跨项目智能取数', icon: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.3-4.3' },
+        { id: 'ledger', label: '在建项目健康台账', icon: 'M3 5h18v14H3zM3 10h18M9 10v9' },
+        { id: 'practices', label: '制度标准与实践案例库', icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z' }
+      ];
+
+      navMenu.innerHTML = items.map(it => `
+        <button type="button" class="nav-item ${state.pmoMenu === it.id ? 'is-active' : ''}" data-pmo-menu="${it.id}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it.icon}"/></svg>
+          <span class="nav-label">${it.label}</span>
+          ${it.pill ? `<span class="nav-pill ${it.pillCls}">${it.pill}</span>` : ''}
+        </button>
+      `).join('');
+
+      footerBox.innerHTML = `
+        <span class="user-dot is-pmo">PMO</span>
+        <div class="user-info">
+          <strong>集团项目 PMO 视角</strong>
+          <small>集团质量部 · 跨项目治理与支持</small>
+        </div>
+      `;
+    }
+  }
+
+  /* ================= 2. 渲染中间清爽主舞台 ================= */
+  function renderMainStage() {
+    const layout = document.getElementById('app-layout');
+    layout.classList.toggle('copilot-collapsed', state.copilotCollapsed);
+
+    const titleEl = document.getElementById('topbar-title');
+    const subEl = document.getElementById('topbar-subtitle');
+    const actionsEl = document.getElementById('topbar-actions');
+    const container = document.getElementById('workspace-container');
+
+    const toggleCopilotBtn = `
+      <button type="button" class="btn-outline" id="btn-toggle-copilot">
+        ${state.copilotCollapsed ? '✨ 展开 AI 助手' : '收起助手栏'}
+      </button>
+    `;
+
+    /* ---------- A. 项目经理（PM）5个清爽页面 ---------- */
+    if (state.perspective === 'pm') {
+      const p = proj();
+
+      if (state.pmMenu === 'overview') {
+        titleEl.textContent = p.name;
+        subEl.textContent = `负责人：${p.pm} · 客户：${p.customer}`;
+        actionsEl.innerHTML = `<button type="button" class="btn-outline" data-ai-action="act-18-gates">查看 18 个评审门禁</button>${toggleCopilotBtn}`;
+
+        container.innerHTML = `
+          <div class="lifecycle-strip" title="点击查看集团 18 个阶段评审门禁">
+            ${p.lifecycle.map(s => `
+              <div class="lifecycle-step is-${s.state}" data-ai-action="act-18-gates">
+                <span><strong>${s.state === 'done' ? '✓' : s.step + '.'}</strong> ${s.name}</span>
+                <small style="opacity:0.8;font-size:11px;">${s.gateInfo}</small>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="morning-brief">
+            <span class="morning-brief-tag">AI 今日摘要</span>
+            <span>${p.morningBrief}</span>
+          </div>
+
+          <div class="metrics-row">
+            <button type="button" class="metric-card" data-goto-pm="wbs">
+              <div class="metric-label"><span>总体交付进度（加权）</span><span>➔</span></div>
+              <div class="metric-value">${p.overallProgress}</div>
+              <div class="metric-foot">18 个评审门禁已通过 ${p.gatesPassed} 个</div>
+            </button>
+            <button type="button" class="metric-card ${state.projectId === 'guokexin' ? 'is-warn' : ''}" data-goto-pm="procurement">
+              <div class="metric-label"><span>预算与工时投入水位</span><span class="tag ${state.projectId === 'guokexin' ? 'tag-warn' : 'tag-ok'}">${state.projectId === 'guokexin' ? '工时偏高' : '均衡'}</span></div>
+              <div class="metric-value">${p.daysPct}</div>
+              <div class="metric-foot">工时 ${p.usedDays}/${p.planDays}人天 · 成本执行 ${p.costPct}</div>
+            </button>
+            <button type="button" class="metric-card" data-goto-pm="wbs">
+              <div class="metric-label"><span>标准交付物齐套率</span><span>➔</span></div>
+              <div class="metric-value">${p.delivDone} <small style="font-size:13px;font-weight:500;color:var(--ink-secondary);">/ ${p.delivReq} 份</small></div>
+              <div class="metric-foot">齐套率 ${p.delivPct}（以成果印证真实进度）</div>
+            </button>
+            <button type="button" class="metric-card is-danger" data-goto-pm="customer">
+              <div class="metric-label"><span>客户服务与客诉</span><span class="tag tag-danger">${p.activeComplaints} 宗限时</span></div>
+              <div class="metric-value" style="color:var(--danger);">${p.activeComplaints} <small style="font-size:13px;font-weight:500;">项待响应</small></div>
+              <div class="metric-foot">点击进入对客响应与阶段汇报</div>
+            </button>
+          </div>
+
+          <div class="section-head">
+            <h2>今日优先待办焦点（AI 自动识别排序）</h2>
+            <span>仅展示最关键事项，点击右侧按钮即由助手协同拟稿</span>
+          </div>
+          <div class="focus-list">
+            ${p.topFocus.map(f => `
+              <div class="focus-card">
+                <div class="focus-card-left">
+                  <div class="focus-title-row">
+                    <span class="tag ${f.tagClass}">${f.tag}</span>
+                    <strong>${f.title}</strong>
+                  </div>
+                  <p class="focus-desc">${f.desc}</p>
+                </div>
+                <button type="button" class="btn-ai" data-ai-action="${f.actionKey}">${f.btnText}</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="section-head">
+            <h2>高频智能减负直达（免层层翻菜单）</h2>
+            <span>直接利用项目空间已有合同与日常会议记录产出交付件</span>
+          </div>
+          <div class="quick-actions-grid">
+            <button type="button" class="quick-action-btn" data-ai-action="act-prefill-excel">
+              <strong>📊 传空表自动预填</strong>
+              <small>收到职能部门统计表，自动从主分包合同抓取物料与预算回填</small>
+            </button>
+            <button type="button" class="quick-action-btn" data-ai-action="act-weekly-ppt">
+              <strong>📽️ 周报与对客汇报 PPT</strong>
+              <small>基于本周例会录音与线下表，一键直出内部周报与深智城汇报PPT</small>
+            </button>
+            <button type="button" class="quick-action-btn" data-ai-action="act-complaint-reply">
+              <strong>🛡️ 客诉复函与变更确权</strong>
+              <small>匹配集团制度红线与标杆项目实战锦囊，起草得体复函与例会条款</small>
+            </button>
+            <button type="button" class="quick-action-btn" data-ai-action="act-workhours">
+              <strong>⏱️ 生成本周工时草稿</strong>
+              <small>按所属 WBS 工作包自动汇总本周活动工时分布，核对即可提交</small>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.pmMenu === 'wbs') {
+        titleEl.textContent = 'WBS 与全周期交付进度';
+        subEl.textContent = '子系统/专项（L2）→ 工作包（L3 三维对账）→ 按需抽屉下钻功能点（L4/L5）';
+        actionsEl.innerHTML = `
+          <button type="button" class="btn-outline" data-ai-action="act-feed-offline-progress">+ 导入线下五级进度表/纪要自动更新</button>
+          <button type="button" class="btn-outline" data-ai-action="act-18-gates">18 个评审门禁体检</button>
+          ${toggleCopilotBtn}
+        `;
+
+        const rowsHtml = p.subsystems.map(sub => {
+          const open = state.expandedSubsystems.has(sub.id);
+          const tagCls = sub.health === 'danger' ? 'tag-danger' : (sub.health === 'warn' ? 'tag-warn' : 'tag-ok');
+          const barCls = sub.health === 'ok' ? 'is-ok' : (sub.health === 'warn' ? 'is-warn' : '');
+
+          const wpRows = (open && sub.wps.length) ? sub.wps.map(wp => {
+            const wpDaysPct = ((wp.usedDays / wp.planDays) * 100).toFixed(1);
+            const isInvert = (wp.usedDays / wp.planDays * 100) - wp.progress >= 25;
+            return `
+              <tr class="wbs-wp-row">
+                <td>
+                  <div class="wp-indent">
+                    <code style="font-size:11px;color:var(--ink-tertiary);">${wp.code}</code>
+                    <span>${wp.name}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="prog-bar-wrap">
+                    <div class="prog-track"><div class="prog-fill ${wp.progress === 100 ? 'is-ok' : (isInvert ? 'is-warn' : '')}" style="width:${wp.progress}%"></div></div>
+                    <strong style="font-variant-numeric:tabular-nums;">${wp.progress}%</strong>
+                  </div>
+                </td>
+                <td style="font-variant-numeric:tabular-nums;">
+                  <div>预算：${wp.actual} / ${wp.budget} 万</div>
+                  <div style="color:${isInvert ? 'var(--danger)' : 'var(--ink-secondary)'};font-weight:${isInvert ? '650' : '400'};">
+                    工时：${wp.usedDays}/${wp.planDays} 人天 (${wpDaysPct}%)${isInvert ? ' ⚠️超耗' : ''}
+                  </div>
+                </td>
+                <td>
+                  <button type="button" class="deliverable-link" data-open-wp="${sub.id}:${wp.code}">
+                    📄 ${wp.delivDone}/${wp.delivReq} 份成果 · 明细
+                  </button>
+                </td>
+                <td><span class="tag ${wp.health === 'danger' ? 'tag-danger' : (wp.health === 'warn' ? 'tag-warn' : 'tag-neutral')}">${wp.gate}</span></td>
+              </tr>
+            `;
+          }).join('') : '';
+
+          return `
+            <tr class="wbs-subsystem-row" data-toggle-sub="${sub.id}">
+              <td>
+                <strong>${open ? '▾' : '▸'} ${sub.name}</strong>
+                ${sub.wps.length ? `<small style="display:block;color:var(--ink-tertiary);margin-left:14px;margin-top:2px;">含 ${sub.wps.length} 个工作包（点击展开/收起）</small>` : ''}
+              </td>
+              <td>
+                <div class="prog-bar-wrap">
+                  <div class="prog-track"><div class="prog-fill ${barCls}" style="width:${sub.progress}%"></div></div>
+                  <strong style="font-variant-numeric:tabular-nums;">${sub.progress}%</strong>
+                </div>
+              </td>
+              <td style="font-variant-numeric:tabular-nums;">
+                <div>预算 ${sub.actualWan} / ${sub.budgetWan} 万</div>
+                <small style="color:var(--ink-secondary);">工时 ${sub.usedDays} / ${sub.planDays} 人天 (${sub.daysPct})</small>
+              </td>
+              <td><strong>${sub.delivDone} / ${sub.delivReq} 份</strong></td>
+              <td><span class="tag ${tagCls}">${sub.healthText}</span></td>
+            </tr>
+            ${wpRows}
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="clean-panel">
+            <div class="clean-panel-head">
+              <div>
+                <h3>全周期 WBS 三维对账主表（默认仅展开异常专项，保持视线清爽）</h3>
+                <small style="color:var(--ink-tertiary);">每一个工作包（WP）同屏核算：交付进度 + 财务预算/工时投入 + 交付物归档齐套率</small>
+              </div>
+              <span class="tag tag-neutral">总预算 ${p.budgetCostWan} 万 · 总工时 ${p.usedDays}/${p.planDays} 人天</span>
+            </div>
+            <table class="wbs-table">
+              <thead>
+                <tr>
+                  <th style="width:33%;">子系统 / 工作包（Work Package）</th>
+                  <th style="width:16%;">交付进度</th>
+                  <th style="width:23%;">财务预算 & 工时资源投入</th>
+                  <th style="width:15%;">标准交付物沉淀</th>
+                  <th style="width:13%;">门禁与健康度</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.pmMenu === 'customer') {
+        titleEl.textContent = '客户服务与客诉管理';
+        subEl.textContent = '客诉限时响应闭环 · 客户口头需求确权防争议 · 对客阶段汇报生成';
+        actionsEl.innerHTML = `<button type="button" class="btn-ai" data-ai-action="act-weekly-ppt">📽️ 生成本周对客阶段汇报 PPT</button>${toggleCopilotBtn}`;
+
+        container.innerHTML = `
+          <div class="section-head">
+            <h2>当前活跃客诉与甲方重点关切督办（${p.complaints.length}）</h2>
+            <span>严格执行 24h 书面响应、72h 整改方案闭环机制</span>
+          </div>
+          ${p.complaints.map(c => `
+            <div class="clean-panel" style="border-color:var(--danger-border);">
+              <div class="clean-panel-head" style="background:#fffafa;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="tag tag-danger">${c.countdown}</span>
+                  <strong>${c.level} · ${c.source}</strong>
+                  <small style="color:var(--ink-tertiary);">${c.date}</small>
+                </div>
+                <button type="button" class="btn-ai" data-ai-action="act-complaint-reply">✨ AI 拟定整改复函与过渡方案</button>
+              </div>
+              <div style="padding:14px 18px;font-size:13px;line-height:1.68;">
+                <p style="margin:0 0 8px;"><strong>客户反映事项：</strong>${c.summary}</p>
+                <p style="margin:0;color:var(--warn);background:var(--warn-surface);padding:8px 12px;border-radius:7px;">
+                  <strong>🔍 ${c.rootCause}</strong>
+                </p>
+              </div>
+            </div>
+          `).join('')}
+
+          <div class="section-head" style="margin-top:24px;">
+            <h2>客户新增需求与边界确权台账（源头预防预期偏差演变为客诉）</h2>
+            <span>针对政府客户集体决策不便单签变更单场景，辅助通过例会纪要软性确权</span>
+          </div>
+          <div class="clean-panel">
+            ${p.customerChanges.length ? p.customerChanges.map(ch => `
+              <div class="focus-card" style="border:0;border-bottom:1px solid var(--border);border-radius:0;">
+                <div class="focus-card-left">
+                  <div class="focus-title-row">
+                    <span class="tag ${ch.status.includes('待') ? 'tag-warn' : 'tag-ok'}">${ch.status}</span>
+                    <strong>${ch.title}</strong>
+                  </div>
+                  <p class="focus-desc">${ch.date} · ${ch.estImpact}</p>
+                </div>
+                ${ch.status.includes('待') ? `<button type="button" class="btn-outline" data-ai-action="act-change-boundary">✨ 生成例会软性确权话术</button>` : ''}
+              </div>
+            `).join('') : `<div style="padding:18px;color:var(--ink-tertiary);font-size:12.5px;">当前暂无未确权客户口头变更事项。</div>`}
+            <button type="button" class="collapse-toggle-bar" id="btn-toggle-history-cmp">
+              <span>${state.showHistoryComplaints ? '▾ 收起历史已闭环客诉与往期对客双周例会纪要 (2)' : '▸ 查看历史已闭环客诉与往期对客双周例会纪要 (2)'}</span>
+              <span>已 100% 销项归档</span>
+            </button>
+            ${state.showHistoryComplaints ? `
+              <div style="padding:12px 18px;font-size:12px;color:var(--ink-secondary);background:#fff;border-top:1px solid var(--border);">
+                • 2026-11-12 甲方反馈《首批矢量图层属性字段命名与旧库不一致》—— 已于 48h 内提供映射视图并经第 10 期例会纪要确认销项。<br>
+                • 2026-10-18 甲方关切《驻场数据工程师保密审查手续》—— 已全员补齐保密承诺书扫描件备案闭环。
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.pmMenu === 'procurement') {
+        titleEl.textContent = '采购流程与成本工时资源';
+        subEl.textContent = '集团统一系统（LTC / 财务 / 采购）只读同步 · 默认仅展开超期停滞采购包';
+        actionsEl.innerHTML = `<button type="button" class="btn-outline" data-ai-action="act-workhours">⏱️ 生成本周工时草稿</button>${toggleCopilotBtn}`;
+
+        container.innerHTML = `
+          <div class="metrics-row" style="grid-template-columns:repeat(3,1fr);">
+            <div class="metric-card">
+              <div class="metric-label"><span>主合同回款进度</span><span class="tag tag-neutral">${p.paidPct}</span></div>
+              <div class="metric-value">${p.paidWan} <small style="font-size:12px;font-weight:500;">/ ${p.contractWan} 万</small></div>
+              <div class="metric-foot">按里程碑节点正常结算</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label"><span>目标成本预算执行率</span><span class="tag tag-ok">受控</span></div>
+              <div class="metric-value">${p.costPct}</div>
+              <div class="metric-foot">已签约承诺 ${p.actualCostWan} / ${p.budgetCostWan} 万元</div>
+            </div>
+            <div class="metric-card ${state.projectId === 'guokexin' ? 'is-warn' : ''}">
+              <div class="metric-label"><span>团队工时资源消耗</span><span class="tag ${state.projectId === 'guokexin' ? 'tag-warn' : 'tag-ok'}">${p.daysPct}</span></div>
+              <div class="metric-value">${p.usedDays} <small style="font-size:12px;font-weight:500;">/ ${p.planDays} 人天</small></div>
+              <div class="metric-foot">对比总体交付进度 ${p.overallProgress}</div>
+            </div>
+          </div>
+
+          <div class="clean-panel">
+            <div class="clean-panel-head">
+              <div>
+                <h3>分包采购 10 步审批流卡点透视（免跨系统逐单翻找）</h3>
+                <small style="color:var(--ink-tertiary);">默认仅展开停滞超 5 个工作日的异常采购包，正常包自动折叠</small>
+              </div>
+              <span class="tag ${p.stuckProcurements.length ? 'tag-danger' : 'tag-ok'}">${p.stuckProcurements.length} 个采购包停滞预警</span>
+            </div>
+            <div style="padding:14px 18px;">
+              ${p.stuckProcurements.length ? p.stuckProcurements.map(pkg => `
+                <div style="border:1px solid var(--danger-border);background:#fffcfc;border-radius:10px;padding:13px 15px;margin-bottom:12px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div>
+                      <strong>${pkg.name}</strong>
+                      <span class="tag tag-neutral" style="margin-left:6px;">预算 ${pkg.budget} · ${pkg.wpRef}</span>
+                    </div>
+                    <button type="button" class="btn-ai" data-ai-action="act-proc-doc">✍️ 一键起草合规请示材料</button>
+                  </div>
+                  <div style="font-size:12px;color:var(--danger);margin-top:5px;font-weight:550;">${pkg.statusText}</div>
+                  <div class="proc-steps-mini">
+                    ${pkg.steps.map((st, i) => {
+                      const n = i + 1;
+                      const cls = n < pkg.stuckStep ? 'is-done' : (n === pkg.stuckStep ? (pkg.stuckDays >= 8 ? 'is-stuck' : 'is-curr') : '');
+                      return `<div class="proc-step-pill ${cls}">${st}</div>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `).join('') : `<div style="color:var(--ok);font-size:13px;">✓ 当前项目全部分包采购流程均按计划正常流转。</div>`}
+            </div>
+
+            <button type="button" class="collapse-toggle-bar" id="btn-toggle-healthy-procs">
+              <span>${state.showHealthyProcs ? '▾ 收起其余 10 个正常履约/流转中的采购包' : '▸ 查看其余 10 个正常履约/流转中的采购包（7 个已签约履约 · 3 个正常审批中）'}</span>
+              <span style="color:var(--ok);font-weight:600;">全部在时限内</span>
+            </button>
+            ${state.showHealthyProcs ? `
+              <div style="padding:12px 18px;font-size:12px;color:var(--ink-secondary);background:#fff;border-top:1px solid var(--border);line-height:1.8;">
+                • <strong>第 1 包</strong> 城市时空地理基底高精度矢量数据包（860.00 万）—— 已签约履约中（首付款已付）<br>
+                • <strong>第 2 包</strong> 宏观经济与产业链专题数据服务授权（640.00 万）—— 已签约履约中<br>
+                • <strong>第 4–7 包、第 9–12 包</strong> 专项接口适配、等保测评及驻场支撑分包 —— 均按期履约或处于正常流转周期（停留 &lt; 3 工作日）
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.pmMenu === 'materials') {
+        titleEl.textContent = '项目资料仓与智能交付中心';
+        subEl.textContent = '顺手投喂日常非结构化材料，自动转化为填好的统计表、汇报 PPT 与标准归档交付物';
+        actionsEl.innerHTML = toggleCopilotBtn;
+
+        container.innerHTML = `
+          <div class="clean-panel" style="border-style:dashed;border-color:var(--accent);background:#f6fbf8;">
+            <div style="padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:14px;color:var(--ink);">📎 投喂日常非结构化材料（双轨制核心价值源 · 免手工填 ERP）</strong>
+                <p style="margin:5px 0 0;font-size:12.5px;color:var(--ink-secondary);">
+                  支持拖入：主分包合同 PDF、周例会录音转写稿、团队线下五级进度 Excel、职能部门临时派发的空统计模板
+                </p>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn-ai" data-ai-action="act-prefill-excel">上传统计空表自动预填</button>
+                <button type="button" class="btn-outline" data-ai-action="act-weekly-ppt">导入例会纪要生成周报/PPT</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <h2>高频智能生成产物（点击即可打开抽屉预览与下载）</h2>
+            <span>由项目空间内 68 份过程文档自动提炼合成</span>
+          </div>
+          <div class="focus-list">
+            <div class="focus-card">
+              <div class="focus-card-left">
+                <div class="focus-title-row"><span class="tag tag-ok">自动预填 93.75%</span><strong>《集团采购物料与分包执行统计表_${p.shortName}已预填.xlsx》</strong></div>
+                <p class="focus-desc">自动从 126 页主合同与技术附件抓取 6 大分包群预算（合计 2,760.00 万元完全闭合），免手工翻合同重填。</p>
+              </div>
+              <button type="button" class="btn-outline" data-open-drawer="prefill">预览并导出 (.csv)</button>
+            </div>
+            <div class="focus-card">
+              <div class="focus-card-left">
+                <div class="focus-title-row"><span class="tag tag-blue">一源三出</span><strong>《第 49 周对客阶段汇报 PPT（深智城母版）& 集团调度三张表》</strong></div>
+                <p class="focus-desc">由周例会 42 分钟录音转写稿与线下五级功能点跟踪表一键提炼生成。</p>
+              </div>
+              <button type="button" class="btn-outline" data-open-drawer="ppt">预览幻灯片与三张表</button>
+            </div>
+            <div class="focus-card">
+              <div class="focus-card-left">
+                <div class="focus-title-row"><span class="tag tag-danger">限时复函初稿</span><strong>《关于数据清洗进展保障与过渡沙箱联调安排的复函 & 招采立项请示》</strong></div>
+                <p class="focus-desc">符合 GB/T 9704 公文格式与集团采购管理制度 §5.1 合规要求。</p>
+              </div>
+              <button type="button" class="btn-outline" data-open-drawer="complaint-doc">预览公文初稿</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+    }
+
+    /* ---------- B. 项目 PMO（质量部 / 管理层）5个清爽业务治理页面 ---------- */
+    const pmo = D.pmoData;
+
+    if (state.pmoMenu === 'risk') {
+      titleEl.textContent = '全集团项目风控概览';
+      subEl.textContent = '集团质量部 / PMO 全局治理视角 · AI 夜间自动巡检多维偏差';
+      actionsEl.innerHTML = `<button type="button" class="btn-outline" data-goto-pmo="query">🔍 跨项目智能取数</button>${toggleCopilotBtn}`;
+
+      container.innerHTML = `
+        <div class="morning-brief">
+          <span class="morning-brief-tag">PMO 全局晨报</span>
+          <span>${pmo.morningBrief}</span>
+        </div>
+
+        <div class="metrics-row">
+          <button type="button" class="metric-card" data-goto-pmo="ledger">
+            <div class="metric-label"><span>重点在建项目总盘</span><span>➔</span></div>
+            <div class="metric-value">4 <small style="font-size:13px;font-weight:500;">个示范项目</small></div>
+            <div class="metric-foot">合同总额 2.32 亿元（2绿 / 1黄 / 1红）</div>
+          </button>
+          <button type="button" class="metric-card is-danger" data-goto-pmo="complaints">
+            <div class="metric-label"><span>未闭环客诉督办</span><span class="tag tag-danger">重点督办</span></div>
+            <div class="metric-value" style="color:var(--danger);">2 <small style="font-size:13px;font-weight:500;">宗限时中</small></div>
+            <div class="metric-foot">最近 1 宗距书面响应剩 18 小时</div>
+          </button>
+          <button type="button" class="metric-card" data-goto-pmo="ledger">
+            <div class="metric-label"><span>18 评审门禁整体合规率</span><span class="tag tag-ok">达标</span></div>
+            <div class="metric-value">94.3%</div>
+            <div class="metric-foot">应过 53 个门禁已达标 50 个</div>
+          </button>
+          <button type="button" class="metric-card" data-goto-pmo="ledger">
+            <div class="metric-label"><span>标准交付物整体齐套率</span><span>➔</span></div>
+            <div class="metric-value">82.2%</div>
+            <div class="metric-foot">累计应归档 107 份，已沉淀 88 份</div>
+          </button>
+        </div>
+
+        <div class="section-head">
+          <h2>AI 穿透巡检重点风险项目（免等双周人工汇报，异常自动浮出）</h2>
+          <span>点击可穿透查看该项目子系统与工作包偏差病根</span>
+        </div>
+        <div class="focus-list">
+          <div class="focus-card">
+            <div class="focus-card-left">
+              <div class="focus-title-row">
+                <span class="tag tag-danger">红灯关注 · 国科信项目（PM：汪涛）</span>
+                <strong>WP3.3 清洗工作包工时倒挂（进度 25% vs 工时 80%）并触发甲方来函关切</strong>
+              </div>
+              <p class="focus-desc">系统穿透诊断：非单纯交付团队执行不力，主因系第 3 采购包（420万）在招采排会环节停滞 9 个工作日，建议 PMO 协同招采办开通绿色排会通道。</p>
+            </div>
+            <button type="button" class="btn-outline" data-inspect-proj="guokexin">穿透查看项目明细</button>
+          </div>
+          <div class="focus-card">
+            <div class="focus-card-left">
+              <div class="focus-title-row">
+                <span class="tag tag-warn">黄灯跟踪 · 市 BIM 平台一期（PM：陈立）</span>
+                <strong>S2 图形渲染子系统收到试点窗口大模型首屏加载性能反馈</strong>
+              </div>
+              <p class="focus-desc">总体进度 60.0%、交付物齐套率 80.0% 均正常；LOD 缓存优化补丁已完成压测，预计周五晚闭环销项。</p>
+            </div>
+            <button type="button" class="btn-outline" data-inspect-proj="bim">穿透查看项目明细</button>
+          </div>
+        </div>
+
+        <div class="clean-panel">
+          <div class="clean-panel-head">
+            <h3>跨部门流程效率共性治理洞察（支撑质量部流程 IT 机制优化）</h3>
+            <span class="tag tag-blue">流程治理参考</span>
+          </div>
+          <div style="padding:14px 18px;font-size:12.5px;color:var(--ink-secondary);line-height:1.7;">
+            经汇总在建项目分包采购链路时长，当前平均耗时最长的两个内部环节为：<strong>① 招采会议题排期审批（平均停留 7.5 个工作日）</strong> 与 <strong>② 多轮商务询价确认（平均停留 5.8 个工作日）</strong>，合计占现场外协人力延迟进场诱因的 <strong>35%</strong>，建议纳入季度流程时限（SLA）优化专项。
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.pmoMenu === 'complaints') {
+      titleEl.textContent = '全集团客诉督办与客户服务';
+      subEl.textContent = '未闭环客诉红黄牌限时督办 · 客诉共性根因治理 · 领导出访重点客户一页纸简报';
+      actionsEl.innerHTML = `<button type="button" class="btn-ai" data-open-drawer="exec-brief">📋 生成集团领导拜访客户“一页纸简报”</button>${toggleCopilotBtn}`;
+
+      container.innerHTML = `
+        <div class="section-head">
+          <h2>未闭环客诉与重点客户意见实时督办台（2 宗）</h2>
+          <span>超时自动升级提醒 · 推动内部跨部门协同响应</span>
+        </div>
+        <div class="focus-list">
+          ${pmo.allComplaints.map(c => `
+            <div class="clean-panel" style="margin-bottom:4px;">
+              <div class="clean-panel-head">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="tag ${c.tagClass}">${c.countdown}</span>
+                  <strong>${c.project}（负责人：${c.pm}）</strong>
+                  <span class="tag tag-neutral">${c.customer}</span>
+                </div>
+                <button type="button" class="btn-outline" data-ai-action="act-pmo-supervise">下发协同督办单</button>
+              </div>
+              <div style="padding:13px 18px;font-size:12.5px;line-height:1.68;">
+                <div><strong>客诉内容：</strong>${c.summary}</div>
+                <div style="color:var(--warn);margin-top:4px;"><strong>内部关联卡点：</strong>${c.internalBottleneck}</div>
+                <div style="color:var(--ok);margin-top:4px;"><strong>当前进展：</strong>${c.actionStatus}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="clean-panel" style="margin-top:18px;">
+          <div class="clean-panel-head"><h3>本季度客诉与甲方不满共性根因分布（100% 闭合统计）</h3></div>
+          <div style="padding:16px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+            <div style="padding:12px;border-radius:8px;background:var(--surface-subtle);">
+              <div style="font-size:12px;color:var(--ink-secondary);">前期口头需求边界未及时确权</div>
+              <div style="font-size:20px;font-weight:700;margin:4px 0;">42%</div>
+              <small style="color:var(--ink-tertiary);">已推广《双周例会软性确权模板》预防</small>
+            </div>
+            <div style="padding:12px;border-radius:8px;background:var(--surface-subtle);">
+              <div style="font-size:12px;color:var(--ink-secondary);">内部分包招采审批滞后外溢</div>
+              <div style="font-size:20px;font-weight:700;margin:4px 0;">35%</div>
+              <small style="color:var(--ink-tertiary);">正联动招采办推进关键节点限时督办</small>
+            </div>
+            <div style="padding:12px;border-radius:8px;background:var(--surface-subtle);">
+              <div style="font-size:12px;color:var(--ink-secondary);">试运行性能与交互体验优化</div>
+              <div style="font-size:20px;font-weight:700;margin:4px 0;">23%</div>
+              <small style="color:var(--ink-tertiary);">纳入初验前压测门禁必检项</small>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.pmoMenu === 'query') {
+      titleEl.textContent = '跨项目智能取数中心（源头减负）';
+      subEl.textContent = '直接从各项目合同库与集团系统跨项目自动汇总成表，能自助取到的绝不再向一线项目经理群发 Excel';
+      actionsEl.innerHTML = toggleCopilotBtn;
+
+      container.innerHTML = `
+        <div class="clean-panel" style="background:#f6fbf8;border-color:var(--accent-border);">
+          <div style="padding:20px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:14px;">🔍 一句话跨项目取数 / 上传统计模板自动汇总</strong>
+              <p style="margin:5px 0 0;font-size:12.5px;color:var(--ink-secondary);">
+                解决调研中一线反映最强烈痛点：“职能部门每次临时要数就发新 Excel 让所有 PM 重填一遍合同和系统里已有的数据”
+              </p>
+            </div>
+            <button type="button" class="btn-ai" data-open-drawer="pmo-cross-table">⚡ 立即生成《在建重点项目采购与交付物汇总总表》</button>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>常用跨项目一键取数模板（点击即出最新汇总表）</h2>
+          <span>数据实时取自集团 LTC/财务只读接口及各项目已入库主分包合同</span>
+        </div>
+        <div class="quick-actions-grid" style="grid-template-columns:repeat(3,1fr);">
+          <button type="button" class="quick-action-btn" data-open-drawer="pmo-cross-table">
+            <strong>📊 重点项目合同回款与分包采购总表</strong>
+            <small>自动汇总合同额（23,207万）、回款、外采包签约进度与停滞卡点</small>
+          </button>
+          <button type="button" class="quick-action-btn" data-open-drawer="pmo-cross-table">
+            <strong>📑 各项目阶段标准交付物齐套核查表</strong>
+            <small>跨项目穿透核查 SRS、设计、质检报告等 107 份标准成果归档率</small>
+          </button>
+          <button type="button" class="quick-action-btn" data-open-drawer="exec-brief">
+            <strong>🏛️ 集团重点大客户合作履约一页纸简报</strong>
+            <small>供集团领导赴委办局/重点客户高层拜访前 30 秒掌握全局客情</small>
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.pmoMenu === 'ledger') {
+      titleEl.textContent = '在建项目多维健康台账';
+      subEl.textContent = '清爽单层总表，点击任意项目可一键切换至该项目经理视角穿透查看 WBS 三维明细';
+      actionsEl.innerHTML = `<button type="button" class="btn-outline" data-open-drawer="pmo-cross-table">⬇ 导出汇总台账 (.csv)</button>${toggleCopilotBtn}`;
+
+      container.innerHTML = `
+        <div class="clean-panel">
+          <table class="wbs-table">
+            <thead>
+              <tr>
+                <th>项目名称</th>
+                <th>项目经理</th>
+                <th>合同额(万元)</th>
+                <th>交付进度 vs 工时水位</th>
+                <th>交付物齐套率</th>
+                <th>门禁合规</th>
+                <th>活跃客诉</th>
+                <th>状态与穿透</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pmo.portfolio.map(item => `
+                <tr class="wbs-subsystem-row" data-inspect-proj="${item.id === 'bim' ? 'bim' : 'guokexin'}">
+                  <td><strong>${item.name}</strong><br><small style="color:var(--ink-tertiary);">客户：${item.customer}</small></td>
+                  <td>${item.pm}</td>
+                  <td style="font-variant-numeric:tabular-nums;font-weight:600;">${item.contractWan}</td>
+                  <td>
+                    <div>进度 <strong>${item.progress}</strong> / 工时 ${item.manDayPct}</div>
+                    <small style="color:${item.costHealth === 'warn' ? 'var(--warn)' : 'var(--ok)'};">${item.costHealthText}</small>
+                  </td>
+                  <td>${item.deliv}</td>
+                  <td>${item.gates}</td>
+                  <td>${item.complaints > 0 ? `<span class="tag tag-danger">${item.complaints} 宗</span>` : '<span class="tag tag-ok">0</span>'}</td>
+                  <td><span class="tag tag-${item.status}">${item.statusText} ➔</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.pmoMenu === 'practices') {
+      titleEl.textContent = '管理制度标准与优秀实践案例库';
+      subEl.textContent = '将内部管理制度转化为智能体前置约束 · 以荣誉署名机制共享标杆项目实战智慧';
+      actionsEl.innerHTML = toggleCopilotBtn;
+
+      container.innerHTML = `
+        <div class="clean-panel">
+          <div class="clean-panel-head">
+            <h3>集团现行有效制度约束库（已切片入库并绑定为智能体合规边界）</h3>
+            <span class="tag tag-ok">42 份核心制度已激活</span>
+          </div>
+          <table class="wbs-table">
+            <thead><tr><th>制度与标准名称</th><th>归口部门</th><th>关联智能体场景</th><th>近一月合规提醒次数</th></tr></thead>
+            <tbody>
+              <tr><td><strong>《深智城集团项目管理手册（含 18 个评审门禁与交付物标准）》</strong></td><td>集团质量部</td><td>新建项目标准 WBS 预置、风险分级上报指引</td><td>128 次</td></tr>
+              <tr><td><strong>《集团采购管理制度与招采会审议授权细则》</strong></td><td>采购管理部</td><td>分包采购立项门槛核验、招采请示规范起草</td><td>86 次</td></tr>
+              <tr><td><strong>《项目需求变更、签证与客户投诉应急响应规范》</strong></td><td>集团质量部</td><td>超范围变更备案提示、24h/72h 客诉限时响应</td><td>64 次</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-head" style="margin-top:22px;">
+          <h2>优秀项目管理与客诉化解实战案例共享（尊重原创 · 贡献团队荣誉署名）</h2>
+          <span>源自标杆项目阶段复盘总结，为年轻项目经理提供符合集团场景的最佳应对参考</span>
+        </div>
+        <div class="focus-list">
+          ${pmo.bestPractices.map(bp => `
+            <div class="clean-panel" style="margin-bottom:4px;">
+              <div class="clean-panel-head">
+                <div>
+                  <span class="tag tag-blue" style="margin-right:6px;">实战锦囊 #${bp.code}</span>
+                  <strong>${bp.title}</strong>
+                </div>
+                <span class="tag tag-ok">${bp.citations}</span>
+              </div>
+              <div style="padding:13px 18px;font-size:12.5px;line-height:1.7;">
+                <p style="margin:0 0 8px;color:var(--ink-secondary);">${bp.summary}</p>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--accent);font-weight:600;">
+                  <span>🏅 荣誉署名：${bp.contributor}</span>
+                  <button type="button" class="btn-outline" style="padding:3px 10px;font-size:11.5px;" data-open-drawer="change-playbook">查看完整话术与文档范本</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+  }
+
+  /* ================= 3. 渲染右侧清爽 AI 助手副驾栏 ================= */
+  function renderCopilot() {
+    const titleEl = document.getElementById('copilot-role-title');
+    titleEl.textContent = state.perspective === 'pm' ? '项目 AI 助手' : 'PMO 全局智能助手';
+
+    const box = document.getElementById('copilot-messages');
+    box.innerHTML = state.chatMessages.map(m => {
+      if (m.role === 'user') {
+        return `<div class="cp-msg-user">${m.text}</div>`;
+      }
+      return `
+        <div class="cp-msg-ai">
+          ${m.trace ? `<div class="cp-trace-note">✓ ${m.trace}</div>` : ''}
+          ${m.html}
+          ${m.artifact ? `
+            <div class="cp-artifact-card">
+              <div style="min-width:0;">
+                <strong>${m.artifact.title}</strong>
+                <small>${m.artifact.desc}</small>
+              </div>
+              <button type="button" class="btn-ai" style="padding:5px 10px;" data-open-drawer="${m.artifact.drawerKey}">查看成果</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  /* ================= 4. 触发情境化 AI 协助动作（1次点击直出方案+抽屉可看！） ================= */
+  function runAiAction(actionKey) {
+    state.copilotCollapsed = false;
+    const p = proj();
+
+    const map = {
+      'act-complaint-reply': {
+        user: '请针对甲方数据资源处关于“14委办局历史数据清洗滞后”的工作联系函，结合内部卡点拟定一份得体的书面复函与过渡保障方案。',
+        trace: '已核对《客诉应急响应规范》与标杆案例 #BP-024（客户预期透明管理）',
+        html: `<p>已为您拟定<strong>两步闭环应对方案</strong>及正式复函初稿：</p>
+               <ul>
+                 <li><strong>对客透明化兜底</strong>：不回避进度关切，承诺本周五前由自有骨干先行交付首批 5 个核心委办局高优表静态沙箱供月底试联调验证，确保甲方演示节点不掉链子；</li>
+                 <li><strong>对内协同提速</strong>：同步附上第 3 采购包招采上会紧迫性说明，联动集团 PMO 协调本周排会。</li>
+               </ul>`,
+        artifact: { title: '《关于数据清洗进展保障与试联调安排的复函.docx》', desc: '符合公文规范 · 含分批联调排期表', drawerKey: 'complaint-doc' },
+        autoOpenDrawer: 'complaint-doc'
+      },
+      'act-change-boundary': {
+        user: '甲方口头要求新增 3 类实时政务流清洗接入（预估 48 万）但不单签变更签证单，WP3.3 工时已超耗，怎么得体锁定边界并做好内部合规报备？',
+        trace: '已引用《集团项目变更管理办法》第14条 (P.19) 与标杆案例 #BP-019',
+        html: `<p><strong>合规红线提醒</strong>：单项变动 30万–100万元属<strong>二级重大变更</strong>，须在 48 小时内向分管领导及集团质量部备案，未批复前不得向分包商承诺增补工作量。</p>
+               <p><strong>实战参考建议</strong>：采用《双周例会纪要》软性确权——定性为“阶段深化探索项，本期先提供静态沙箱验证，正式实时流待专项经费核定后排期”，既配合客户演示又守住本期验收基线。</p>`,
+        artifact: { title: '《双周例会软性确权纪要条款 & 二级变更报备单》', desc: '可直接复制嵌入本周例会纪要', drawerKey: 'change-playbook' },
+        autoOpenDrawer: 'change-playbook'
+      },
+      'act-proc-doc': {
+        user: '请按集团采购制度帮我检查第 3 采购包（420 万数据清洗服务）上会要件，并一键起草标准《招采会请示》公文。',
+        trace: '已核对《主合同附件三》P.51 预算基线与《集团采购管理制度》§5.1',
+        html: `<p>要件核验通过：该分包预算 <strong>420.00 万元</strong> 已在立项总成本（2,760.00 万元）内全额预留；服务采购 ≥200 万元适用公开招标并提请集团招采会审议。标准红头请示初稿已生成。</p>`,
+        artifact: { title: '《关于提请审议多源数据清洗采购立项的请示.docx》', desc: 'GB/T 9704 国标公文版式', drawerKey: 'proc-doc' },
+        autoOpenDrawer: 'proc-doc'
+      },
+      'act-prefill-excel': {
+        user: '刚收到职能部门派发的《项目采购物料与分包执行统计空表.xlsx》，请直接从本项目主合同和附件抓取数据帮我预填好。',
+        trace: '已从 126 页主合同及 5 份技术附件抽取 48 项单元格（预算合计 2,760.00 万闭合）',
+        html: `<p>已完成自动抽取回填：<strong>45 / 48 个必填项（93.75%）</strong> 已精准填入并附上合同页码出处；仅 3 处涉及最新流程停滞备注已标黄供您确认。</p>`,
+        artifact: { title: `《采购物料与分包统计表_${p.shortName}已预填.xlsx》`, desc: '预填率 93.75% · 支持导出 CSV/Excel', drawerKey: 'prefill' },
+        autoOpenDrawer: 'prefill'
+      },
+      'act-weekly-ppt': {
+        user: '结合本周周例会录音转写稿和线下五级进度表，帮我生成对客阶段汇报 PPT（深智城母版）和集团两周调度三张表。',
+        trace: '已解析 42 分钟例会录音转写稿与 186 项线下五级任务跟踪表',
+        html: `<p>已实现<strong>“一源多出”</strong>（无需您在项目系统重复手工录入）：</p>
+               <ul>
+                 <li><strong>对客汇报 PPT</strong>：套用深智城标准母版，突出首批 240 张表入湖达标成果与下周联调协同事项；</li>
+                 <li><strong>集团调度三张表</strong>：自动汇总里程碑、重大问题与下两周滚动计划。</li>
+               </ul>`,
+        artifact: { title: `《${p.shortName}_W49对客汇报PPT与调度三张表》`, desc: '深智城标准母版 · 含 8 页核心幻灯片', drawerKey: 'ppt' },
+        autoOpenDrawer: 'ppt'
+      },
+      'act-workhours': {
+        user: '请按 WBS 工作包帮我归集生成本周（40 小时）工时填报草稿。',
+        trace: '已根据本周项目空间会议记录与交付物审阅活动自动推算',
+        html: `<p>已按您本周实际参与的 3 个 WBS 工作包（<code>WP3.3</code>、<code>WP4.2</code>、<code>WP1/招采</code>）生成 <strong>40.0 小时</strong> 标准工时分布草稿。</p>`,
+        artifact: { title: `《${p.pm}_W49工作包工时填报草稿.xlsx》`, desc: '合计 40.0 小时（5.0 人天）闭合', drawerKey: 'workhours' },
+        autoOpenDrawer: 'workhours'
+      },
+      'act-18-gates': {
+        user: '帮我做一次集团 18 个评审门禁（Stage-Gate）合规体检，看看近期哪几个门禁快到期了、缺什么交付物？',
+        trace: '已对照《集团项目管理手册》18 个硬性评审门禁清单核验',
+        html: `<p>当前 18 个评审门禁已通过 <strong>10 个</strong>；近期需重点盯防 <strong>G11（范围变更确权备案）</strong> 与 <strong>G12（安全沙箱测评及联调准入）</strong> 2 个临期门禁，右侧已打开完整核查清单。</p>`,
+        artifact: { title: '《集团 18 个评审门禁合规体检清单》', desc: '已过 10 / 临期 2 / 未到 6', drawerKey: 'gates-18' },
+        autoOpenDrawer: 'gates-18'
+      },
+      'act-feed-offline-progress': {
+        user: '【模拟导入】已投喂《W49研发与数据组线下五级功能点跟踪表.xlsx》，请自动更新 WBS 工作包进度偏差。',
+        trace: '已比对 186 个五级功能点，自动向上聚合更新 5 大子系统与 11 个工作包',
+        html: `<p>已自动将 186 个五级功能点最新进展聚合同步至 WBS 主表：识别出 <code>WP3.3</code> 下 2 项清洗脚本延期、<code>WP4.2</code> 下 1 项接口转换待裁决，您无需再逐行手工录入进度。</p>`
+      },
+      'act-pmo-supervise': {
+        user: '请针对国科信项目因第 3 采购包排会停滞引发的二级客诉，起草一份跨部门协同督办提示单。',
+        trace: '已关联客诉倒计时台账与集团招采流程停留记录',
+        html: `<p>已为您生成客观协同口径的<strong>《重点项目客诉限时响应与招采排会协同提示单》</strong>：同步抄送项目组与招采办，商请优先安排本周议题审议，保障月底对客试联调节点。</p>`
+      }
+    };
+
+    const item = map[actionKey];
+    if (!item) return;
+    state.chatMessages.push({ role: 'user', text: item.user });
+    state.chatMessages.push({ role: 'ai', trace: item.trace, html: item.html, artifact: item.artifact });
+    renderMainStage();
+    renderCopilot();
+    if (item.autoOpenDrawer) {
+      openDrawer(item.autoOpenDrawer);
+    }
+  }
+
+  /* ================= 5. 按需滑出式详情与文档预览抽屉（看完即关，主界面永远清爽！） ================= */
+  function openDrawer(key, extraParam) {
+    const backdrop = document.getElementById('drawer-backdrop');
+    const titleEl = document.getElementById('drawer-title');
+    const subEl = document.getElementById('drawer-subtitle');
+    const actEl = document.getElementById('drawer-actions');
+    const bodyEl = document.getElementById('drawer-body');
+    const p = proj();
+
+    backdrop.hidden = false;
+    actEl.innerHTML = '';
+
+    // 1) 工作包（WP）下钻：交付物清单 + L4/L5 五级功能点明细
+    if (key === 'wp-detail' && extraParam) {
+      const [subId, wpCode] = extraParam.split(':');
+      const sub = p.subsystems.find(s => s.id === subId);
+      const wp = sub && sub.wps.find(w => w.code === wpCode);
+      if (!wp) return;
+      titleEl.textContent = `${wp.code} ${wp.name} · 交付物与五级功能点穿透`;
+      subEl.textContent = `所属专项：${sub.name} · 进度 ${wp.progress}% · 工时 ${wp.usedDays}/${wp.planDays} 人天`;
+      bodyEl.innerHTML = `
+        <div class="clean-panel">
+          <div class="clean-panel-head"><h3>一、标准交付物沉淀核查（${wp.delivDone} / ${wp.delivReq} 份已归档）</h3></div>
+          <div style="padding:14px 18px;font-size:13px;line-height:1.85;">
+            ${wp.deliverables.map(d => `<div>${d.includes('已归档') ? '✅' : '⚠️'} ${d}</div>`).join('')}
+          </div>
+        </div>
+        <div class="clean-panel">
+          <div class="clean-panel-head"><h3>二、下属 L4–L5 功能点 / 实施任务跟踪（AI 从线下进度表与例会纪要自动提取）</h3></div>
+          <div style="padding:14px 18px;font-size:13px;line-height:1.85;">
+            ${wp.l4Tasks.map(t => `<div>• ${t}</div>`).join('')}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    // 2) 职能统计空表自动抽取预填预览
+    if (key === 'prefill') {
+      titleEl.textContent = `集团采购物料与分包执行统计表_${p.shortName}已预填.xlsx`;
+      subEl.textContent = 'AI 已从主合同及附件自动预填 45/48 项（93.75%）· 预算合计 2,760.00 万元完全闭合';
+      actEl.innerHTML = `
+        <button type="button" class="btn-outline" id="drawer-confirm-cells">${state.confirmedPrefill ? '✓ 已核验全部标黄项' : '一键确认 3 处标黄备注'}</button>
+        <button type="button" class="btn-ai" id="drawer-dl-prefill">⬇ 导出 Excel (.csv)</button>
+      `;
+      bodyEl.innerHTML = `
+        <div class="clean-panel">
+          <table class="wbs-table">
+            <thead><tr><th>编号</th><th>采购分包 / 物料名称</th><th>对应工作包</th><th>预算(万元)</th><th>合同原文页码</th><th>执行状态与 AI 预填备注</th></tr></thead>
+            <tbody>
+              ${D.prefillSheetRows.map(r => `
+                <tr style="background:${r.confirm && !state.confirmedPrefill ? '#fffbeb' : '#fff'};">
+                  <td><strong>${r.code}</strong></td>
+                  <td><strong>${r.name}</strong></td>
+                  <td><code>${r.wp}</code></td>
+                  <td style="font-variant-numeric:tabular-nums;font-weight:650;">${r.budget}</td>
+                  <td><span class="tag tag-blue">${r.source}</span></td>
+                  <td>${r.confirm && !state.confirmedPrefill ? '⚠️ ' + r.state : '✓ ' + r.state.replace('（待核对备注）', '')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr style="background:var(--ok-surface);font-weight:650;">
+                <td colspan="3" style="padding:11px 16px;">全项目目标采购与实施总预算合计（6 项完全闭合）</td>
+                <td style="padding:11px 16px;">2,760.00</td>
+                <td colspan="2" style="padding:11px 16px;">校验闭合：860+640+420+330+280+230 = 2,760.00 万元</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    // 3) 对客阶段汇报 PPT（深智城标准母版）与调度三张表
+    if (key === 'ppt') {
+      titleEl.textContent = `${p.shortName} · 对客阶段汇报 PPT 与集团调度三张表`;
+      subEl.textContent = '一源多出：基于周例会录音转写与线下进度表自动合成';
+      bodyEl.innerHTML = `
+        <div class="slide-preview">
+          <div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.85;">
+            <span>SHENZHEN SMART CITY · 深智城集团标准汇报母版</span>
+            <span>幻灯片 1 / 8</span>
+          </div>
+          <div>
+            <div style="font-size:12px;color:#a5e8ca;margin-bottom:6px;">对客双周例会阶段进展汇报</div>
+            <div style="font-size:21px;font-weight:700;line-height:1.35;">${p.name}<br>阶段交付成果与月底试联调保障安排</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;">
+            <span>项目交付组（负责人：${p.pm}）</span>
+            <span>2026 年 12 月</span>
+          </div>
+        </div>
+        <div class="slide-content-card">
+          <strong style="color:var(--accent);display:block;margin-bottom:8px;">幻灯片 2 / 8 · 核心交付进展与下周协同事项</strong>
+          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.75;color:var(--ink-secondary);">
+            <li><strong>已达成里程碑</strong>：总体架构、云网安全隔离（S1/S2）及首批 240 张时空与产业核心表入湖质检全部达标（合格率 99.4%）；</li>
+            <li><strong>月底试联调兜底保障</strong>：针对 14 委办局历史存量库，本周五前先行提供首批 5 个高优委办局静态沙箱数据集，确保月底共享交换试联调按期开展；</li>
+            <li><strong>待双方例会确认事项</strong>：商请通过本期双周例会纪要确认新增 3 类实时流需求的沙箱验证边界。</li>
+          </ul>
+        </div>
+      `;
+      return;
+    }
+
+    // 4) 客诉整改推进复函（公文版）
+    if (key === 'complaint-doc') {
+      titleEl.textContent = '《关于历史存量库数据清洗保障措施及月底试联调安排的复函》';
+      subEl.textContent = '已结合标杆项目客诉化解指南拟定 · 兼顾积极响应姿态与可控交付边界';
+      actEl.innerHTML = `<button type="button" class="btn-ai" id="drawer-dl-cmp-doc">⬇ 下载复函初稿 (.txt)</button>`;
+      bodyEl.innerHTML = `
+        <div class="doc-sheet">
+          <div class="red-header">项目工作联系复函（初稿）</div>
+          <p><strong>致：数据资源管理处</strong></p>
+          <p style="text-indent:2em;">贵处 12 月 9 日关于《加快推进 14 委办局历史存量库数据清洗入湖》的工作联系函收悉。我方高度重视，第一时间组织数据架构与治理骨干开展专题排期核查，现将专项保障措施函复如下：</p>
+          <p style="text-indent:2em;"><strong>一、月底试联调节点先行兜底安排：</strong>为确保 12 月底跨部门共享交换试联调演示不受影响，项目组已抽调核心数据工程师组建突击小组，于 <strong>12 月 13 日（本周五）前</strong> 先行完成市场监管、人社等首批 5 个高频委办局核心表的数据清洗打样与沙箱挂接，完全满足月底联调测试需要。</p>
+          <p style="text-indent:2em;"><strong>二、全量清洗批次追赶计划：</strong>专项数据清洗服务团队正加快推进招采定标衔接，进场后将按“双周滚动批次”于 1 月中旬前全面完成剩余批次存量库质检入湖，每日向贵处同步清洗日报。</p>
+          <p style="text-indent:2em;">专此函复，感谢贵处的指导与支持！</p>
+          <div style="text-align:right;margin-top:22px;">${p.name}项目组<br>2026 年 12 月 10 日</div>
+        </div>
+      `;
+      return;
+    }
+
+    // 5) 招采会立项请示红头公文
+    if (key === 'proc-doc') {
+      titleEl.textContent = '《关于提请审议多源政务数据清洗服务采购立项的请示》';
+      subEl.textContent = '严格遵循 GB/T 9704 公文格式与《集团采购管理制度》§5.1 合规要素';
+      actEl.innerHTML = `<button type="button" class="btn-ai" id="drawer-dl-proc-doc">⬇ 下载请示公文 (.txt)</button>`;
+      bodyEl.innerHTML = `
+        <div class="doc-sheet">
+          <div class="red-header">深圳市智慧城市科技发展集团内部签报</div>
+          <h3 style="text-align:center;margin:10px 0 18px;">关于提请审议${p.name}<br>“多源政务数据标准化清洗与质检服务”采购立项的请示</h3>
+          <p><strong>集团招标采购委员会：</strong></p>
+          <p style="text-indent:2em;"><strong>一、采购依据与预算核定：</strong>依据本项目主合同附件三（第 51 页）履约范围，需开展 14 个委办局历史库标准化清洗与入湖质检（对应工作包 WP3.3）。专项预算 <strong>420.00 万元（含税）</strong> 已全额包含在项目立项批复目标总成本（2,760.00 万元）内。</p>
+          <p style="text-indent:2em;"><strong>二、合规性说明与紧迫性：</strong>对照《集团采购管理制度》§5.1，单项专业服务采购 ≥200 万元拟采取公开招标并报集团招采会审议。鉴于甲方已发函关注月底试联调进度，特恳请排入本周招采会议题审议。</p>
+          <div style="text-align:right;margin-top:22px;">呈报人：${p.pm}　　2026 年 12 月 10 日</div>
+        </div>
+      `;
+      return;
+    }
+
+    // 6) 双周例会软性确权纪要条款 & 实战锦囊（带贡献署名）
+    if (key === 'change-playbook') {
+      titleEl.textContent = '实战锦囊 #BP-019 · 口头变更软性确权话术与内部备案单';
+      subEl.textContent = '🏅 荣誉署名：政企大数据标杆交付组 · 周毅 / 资深项目经理团队复盘分享';
+      bodyEl.innerHTML = `
+        <div class="doc-sheet">
+          <h4 style="margin-top:0;color:var(--accent);">一、可直接复制嵌入《本周与甲方双周例会纪要》的确权条款</h4>
+          <blockquote style="background:#f5faf7;border-left:3.5px solid var(--accent);padding:12px 15px;margin:10px 0 18px;">
+            “关于业务处室本次提出新增‘3 类实时政务流数据接入’之优化建议：项目组已完成技术链路摸底（预计新增实时采集清洗工作量约 48.00 万元，属主合同附件二既定批次目录外新增事项）。为配合处室近期演示汇报，双方商定：<strong>本期先行基于既有入湖数据提供静态沙箱样例支撑验证，不纳入本期初验基线</strong>；正式实时流管道待后续专项经费或二期补充协议明确后排期实施。消费端数据组装仍按《供应商工作界面矩阵（G05）》由应用开发方承接。”
+          </blockquote>
+          <h4 style="color:var(--blue);">二、集团制度条款依据（《集团项目变更管理办法》第14条 · P.19）</h4>
+          <p style="margin:0;color:var(--ink-secondary);">单项预计成本变动 30万–100万元属二级重大变更风险，须于识别后 48 小时内报所属单位分管领导及集团质量部备案；未经评审通过前不得向分包商下达增补派工指令。</p>
+        </div>
+      `;
+      return;
+    }
+
+    // 7) 工时草稿
+    if (key === 'workhours') {
+      titleEl.textContent = `${p.pm} · W49 按 WBS 工作包自动归集工时草稿`;
+      subEl.textContent = '合计 40.0 小时（5.0 人天）闭合 · 核对后可一键同步集团工时系统';
+      bodyEl.innerHTML = `
+        <div class="clean-panel">
+          <table class="wbs-table">
+            <thead><tr><th>归属 WBS 工作包</th><th>本周空间活动依据</th><th>推算工时</th><th>占比</th></tr></thead>
+            <tbody>
+              <tr><td><code>WP3.3 存量数据清洗质检</code></td><td>主持首批入湖质检复核、协调第3包招采与客诉应对</td><td><strong>18.0 小时</strong></td><td>45.0%</td></tr>
+              <tr><td><code>WP4.2 共享交换接口网关</code></td><td>周例会裁决应用合作方接口组装界面争议</td><td><strong>12.0 小时</strong></td><td>30.0%</td></tr>
+              <tr><td><code>WP3.1/3.2 已签数据分包跟进</code></td><td>核验时空矢量与宏观产业库增量入库单</td><td><strong>10.0 小时</strong></td><td>25.0%</td></tr>
+            </tbody>
+            <tfoot><tr style="background:var(--ok-surface);font-weight:650;"><td colspan="2" style="padding:10px 16px;">本周标准工时总计</td><td style="padding:10px 16px;">40.0 小时</td><td style="padding:10px 16px;">100.0%</td></tr></tfoot>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    // 8) 18 个评审门禁
+    if (key === 'gates-18') {
+      titleEl.textContent = '集团 18 个硬性评审门禁（Stage-Gate）合规体检表';
+      subEl.textContent = '立项自动嵌入项目 WBS 主计划 · 已过 10 个 / 临期预警 2 个 / 未到期 6 个';
+      bodyEl.innerHTML = `
+        <div class="clean-panel">
+          <table class="wbs-table">
+            <thead><tr><th>门禁编号</th><th>评审门禁名称</th><th>状态</th><th>关联交付物要求</th></tr></thead>
+            <tbody>
+              <tr><td><strong>G01–G03</strong></td><td>生产立项预算核定 / WBS基线建档 / 开工会签</td><td><span class="tag tag-ok">已通过 (3/3)</span></td><td>《立项批复单》《目标成本表》《开工纪要》已齐套</td></tr>
+              <tr><td><strong>G04–G07</strong></td><td>需求规格评审 / 供应商界面矩阵 / 招采审议 / 合同锁定</td><td><span class="tag tag-ok">已通过 (4/4)</span></td><td>《SRS规格书》《界面矩阵表》《核心分包合同》已齐套</td></tr>
+              <tr><td><strong>G08–G10</strong></td><td>总体架构评审 / 首期数据质检 / 中期成本工时审计</td><td><span class="tag tag-ok">已通过 (3/3)</span></td><td>《架构评审意见》《首批质检合格单》已齐套</td></tr>
+              <tr style="background:#fffbeb;"><td><strong>G11</strong></td><td>范围变更裁决与例会纪要/补充协议确权（12-15临期）</td><td><span class="tag tag-warn">临期预警</span></td><td>待归档《新增实时流需求例会确权纪要与二级变更报备单》</td></tr>
+              <tr style="background:#fff5f5;"><td><strong>G12</strong></td><td>安全沙箱合规测评与总集联调准入（12-22临期）</td><td><span class="tag tag-danger">卡点滞后</span></td><td>缺《第三方安全沙箱测评报告》（受第8包询价与第3包停滞影响）</td></tr>
+              <tr><td><strong>G13–G18</strong></td><td>UAT测试 / 试运行 / 初验 / 终验决算 / 档案归档 / 复盘总结</td><td><span class="tag tag-neutral">未到期 (6/6)</span></td><td>标准交付物模板已预置就绪（2027-Q1/Q2）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    // 9) PMO 跨项目智能取数汇总表（源头免派表）
+    if (key === 'pmo-cross-table') {
+      titleEl.textContent = '全集团重点在建项目合同、采购与交付物自动汇总总表.xlsx';
+      subEl.textContent = '由 PMO 智能助手跨项目实时提取合成（总合同额 23,207.00 万元 · 零向一线项目经理人工派表）';
+      actEl.innerHTML = `<button type="button" class="btn-ai" id="drawer-dl-pmo-csv">⬇ 导出汇总 Excel (.csv)</button>`;
+      bodyEl.innerHTML = `
+        <div class="clean-panel">
+          <table class="wbs-table">
+            <thead><tr><th>项目名称</th><th>负责人</th><th>合同额(万)</th><th>加权进度</th><th>工时水位</th><th>交付物齐套</th><th>客诉与流程卡点</th></tr></thead>
+            <tbody>
+              ${D.pmoData.portfolio.map(r => `
+                <tr>
+                  <td><strong>${r.name}</strong></td>
+                  <td>${r.pm}</td>
+                  <td style="font-variant-numeric:tabular-nums;">${r.contractWan}</td>
+                  <td>${r.progress}</td>
+                  <td>${r.manDayPct}</td>
+                  <td>${r.deliv}</td>
+                  <td>${r.complaints ? `客诉 ${r.complaints} 宗` : '无异常'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr style="background:var(--ok-surface);font-weight:650;">
+                <td colspan="2" style="padding:11px 16px;">4 个重点示范在建项目自动汇总合计</td>
+                <td style="padding:11px 16px;">23,207.00</td>
+                <td colspan="2" style="padding:11px 16px;">门禁合规率 94.3% (50/53)</td>
+                <td style="padding:11px 16px;">88 / 107 (82.2%)</td>
+                <td style="padding:11px 16px;">未闭环客诉 2 宗</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+      return;
+    }
+
+    // 10) PMO 领导拜访重点客户“一页纸客情与履约简报”
+    if (key === 'exec-brief') {
+      titleEl.textContent = '《集团领导出访重点客户（国科信）一页纸履约与客情简报》';
+      subEl.textContent = '30 秒跨系统与项目空间自动生成 · 供高层拜访或协调会前快速掌握全局';
+      bodyEl.innerHTML = `
+        <div class="doc-sheet">
+          <h3 style="margin-top:0;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:8px;">重点客户高层回访简报：国科信在建合作项目全景</h3>
+          <p><strong>一、合作基本面：</strong>在建《多源政务数据采购及治理集成项目》，合同总额 <strong>3,680.00 万元</strong>（已回款 1,472.00 万元，40.0%），交付负责人汪涛，当前加权总体进度 <strong>50.2%</strong>。</p>
+          <p><strong>二、亮点成果（会谈可重点展示）：</strong>总体技术架构、政务云安全隔离环境及首批 240 张时空地理与产业核心表已高质量完成入湖质检（质检合格率 99.4%）。</p>
+          <p><strong>三、客户当前核心关切与我方承诺兜底（重要）：</strong><br>
+          1. <strong>存量库清洗进度关切（12月9日来函）</strong>：我方已组建突击组确保本周五前交付首批 5 个高优委办局沙箱数据，100% 保障月底试联调节点，集团内部同步加速专项清洗分包定标进场；<br>
+          2. <strong>需商请客户高层支持事项</strong>：针对业务处室近期口头提出新增的“3 类实时政务流接入”，建议双方在高层会谈中明确“本期先行静态沙箱验证、正式实时流纳入二期专项规划”的分步实施原则。</p>
+        </div>
+      `;
+      return;
+    }
+
+    // 11) 原型版本号与迭代更新记录（方便微信/链接查阅方核对是否最新版）
+    if (key === 'changelog') {
+      titleEl.textContent = 'SmartHub 项目助手交互原型 · 版本迭代记录';
+      subEl.textContent = '当前在线运行最新版本：v2.1（更新时间：2026-12-10 15:05）';
+      bodyEl.innerHTML = `
+        <div class="clean-panel">
+          <div class="clean-panel-head">
+            <div><strong>v2.1 · 手机微信与 PC 双端适配发布版</strong> <span class="tag tag-ok" style="margin-left:6px;">当前最新版本</span></div>
+            <small style="color:var(--ink-tertiary);">2026-12-10 15:05</small>
+          </div>
+          <div style="padding:13px 18px;font-size:13px;line-height:1.75;color:var(--ink-secondary);">
+            • 新增顶部显性版本号徽标（<code>v2.1 · 12-10</code>）与版本变更记录抽屉，方便团队核对是否打开最新页面；<br>
+            • 完成手机微信端与窄屏触控全适配（吸顶角色切换、横向滑动菜单条、底部悬浮 AI 助手唤起浮层）。
+          </div>
+        </div>
+        <div class="clean-panel">
+          <div class="clean-panel-head">
+            <strong>v2.0 · 双视角管理主线与渐进式披露重构版</strong>
+            <small style="color:var(--ink-tertiary);">2026-12-10 13:20</small>
+          </div>
+          <div style="padding:13px 18px;font-size:13px;line-height:1.75;color:var(--ink-secondary);">
+            • 拆分为【项目经理】与【项目 PMO】两套独立纯粹的 5 项扁平主线菜单，剥离后台运维无关项；<br>
+            • 引入软件集成行业标准 WBS（子系统 ➔ 工作包 WP ➔ 下钻功能点），同屏核算交付进度、预算工时与交付物齐套率；<br>
+            • 双视角单列显性「客户服务与客诉督办」板块，采用荣誉署名机制呈现标杆项目实战案例共享。
+          </div>
+        </div>
+        <div class="clean-panel">
+          <div class="clean-panel-head">
+            <strong>v1.0 · 初始能力概念验证版</strong>
+            <small style="color:var(--ink-tertiary);">2026-12-10 10:50</small>
+          </div>
+          <div style="padding:13px 18px;font-size:13px;line-height:1.75;color:var(--ink-secondary);">
+            • 完成 SmartHub 原生视觉色彩基因提取与基础问答场景打样。
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  /* ================= 6. 自由对话输入处理 ================= */
+  function submitCustomChat() {
+    const input = document.getElementById('copilot-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+
+    if (/客诉|投诉|复函|回访|简报/.test(text)) {
+      if (state.perspective === 'pmo') {
+        state.chatMessages.push({ role: 'user', text });
+        state.chatMessages.push({
+          role: 'ai',
+          trace: '已聚合全集团客诉台账与重点客户项目记忆',
+          html: `<p>当前全集团共 <strong>2 宗未闭环客诉</strong>（国科信二级客诉剩 18 小时、市 BIM 三级反馈剩 36 小时），已为您生成领导出访重点客户一页纸简报。</p>`,
+          artifact: { title: '《重点客户高层回访一页纸简报》', desc: '含合作进度与客诉兜底口径', drawerKey: 'exec-brief' }
+        });
+        renderCopilot();
+      } else {
+        runAiAction('act-complaint-reply');
+      }
+      return;
+    }
+    if (/预填|统计|物料|excel|Excel|取数|汇总/.test(text)) {
+      if (state.perspective === 'pmo') {
+        state.chatMessages.push({ role: 'user', text });
+        state.chatMessages.push({
+          role: 'ai',
+          trace: '已跨项目读取 4 个重点项目合同与交付物台账',
+          html: `<p>已跨项目自动提取汇总（合同总额 <strong>23,207.00 万元</strong>，交付物齐套率 <strong>82.2%</strong>），无需再向一线项目经理下发手工统计表。</p>`,
+          artifact: { title: '《重点在建项目跨项目自动汇总表.xlsx》', desc: '支持直接导出 CSV', drawerKey: 'pmo-cross-table' }
+        });
+        renderCopilot();
+      } else {
+        runAiAction('act-prefill-excel');
+      }
+      return;
+    }
+    if (/工时/.test(text)) { runAiAction('act-workhours'); return; }
+    if (/周报|汇报|PPT|ppt/.test(text)) { runAiAction('act-weekly-ppt'); return; }
+    if (/采购|请示/.test(text)) { runAiAction('act-proc-doc'); return; }
+    if (/18|门禁|节点/.test(text)) { runAiAction('act-18-gates'); return; }
+
+    // 默认制度/项目精准问答
+    state.chatMessages.push({ role: 'user', text });
+    state.chatMessages.push({
+      role: 'ai',
+      trace: '已检索《集团项目管理手册》《采购管理制度》与当前项目记忆',
+      html: `<p>已核对集团现行制度与项目台账：单项成本变动 <strong>30万–100万元</strong> 属二级重大变更（须 48 小时内备案）；专项服务采购 <strong>≥200万元</strong> 须提请集团招采会审议。如需起草对应材料，可点击上方快捷入口。</p>`
+    });
+    renderCopilot();
+  }
+
+  /* ================= 7. 事件监听绑定 ================= */
+  function bindEvents() {
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+
+      // 切换视角（PM <-> PMO）
+      const pBtn = t.closest('[data-perspective]');
+      if (pBtn) {
+        state.perspective = pBtn.dataset.perspective;
+        resetDefaultChat();
+        renderAll();
+        return;
+      }
+
+      // PM 菜单切换
+      const pmNav = t.closest('[data-pm-menu]');
+      if (pmNav) {
+        state.pmMenu = pmNav.dataset.pmMenu;
+        renderLeftNav();
+        renderMainStage();
+        return;
+      }
+      const gotoPm = t.closest('[data-goto-pm]');
+      if (gotoPm) {
+        state.pmMenu = gotoPm.dataset.gotoPm;
+        renderLeftNav();
+        renderMainStage();
+        return;
+      }
+
+      // PMO 菜单切换
+      const pmoNav = t.closest('[data-pmo-menu]');
+      if (pmoNav) {
+        state.pmoMenu = pmoNav.dataset.pmoMenu;
+        renderLeftNav();
+        renderMainStage();
+        return;
+      }
+      const gotoPmo = t.closest('[data-goto-pmo]');
+      if (gotoPmo) {
+        state.pmoMenu = gotoPmo.dataset.gotoPmo;
+        renderLeftNav();
+        renderMainStage();
+        return;
+      }
+
+      // 从 PMO 穿透进某个项目的 WBS 页
+      const inspectBtn = t.closest('[data-inspect-proj]');
+      if (inspectBtn) {
+        state.projectId = inspectBtn.dataset.inspectProj;
+        state.perspective = 'pm';
+        state.pmMenu = 'wbs';
+        resetDefaultChat();
+        renderAll();
+        return;
+      }
+
+      // WBS 子系统折叠/展开
+      const subRow = t.closest('[data-toggle-sub]');
+      if (subRow) {
+        const sid = subRow.dataset.toggleSub;
+        if (state.expandedSubsystems.has(sid)) state.expandedSubsystems.delete(sid);
+        else state.expandedSubsystems.add(sid);
+        renderMainStage();
+        return;
+      }
+
+      // 工作包交付物与五级功能点抽屉
+      const wpBtn = t.closest('[data-open-wp]');
+      if (wpBtn) {
+        e.stopPropagation();
+        openDrawer('wp-detail', wpBtn.dataset.openWp);
+        return;
+      }
+
+      // 折叠/展开其余正常采购包 & 历史客诉
+      if (t.closest('#btn-toggle-healthy-procs')) {
+        state.showHealthyProcs = !state.showHealthyProcs;
+        renderMainStage();
+        return;
+      }
+      if (t.closest('#btn-toggle-history-cmp')) {
+        state.showHistoryComplaints = !state.showHistoryComplaints;
+        renderMainStage();
+        return;
+      }
+
+      // 折叠/展开右侧 AI 副驾
+      if (t.closest('#btn-toggle-copilot')) {
+        state.copilotCollapsed = !state.copilotCollapsed;
+        renderMainStage();
+        return;
+      }
+
+      // 触发 AI 动作
+      const aiAct = t.closest('[data-ai-action]');
+      if (aiAct) {
+        runAiAction(aiAct.dataset.aiAction);
+        return;
+      }
+
+      // 打开抽屉
+      const drwBtn = t.closest('[data-open-drawer]');
+      if (drwBtn) {
+        openDrawer(drwBtn.dataset.openDrawer);
+        return;
+      }
+
+      // 抽屉内交互按钮
+      if (t.closest('#drawer-confirm-cells')) {
+        state.confirmedPrefill = !state.confirmedPrefill;
+        openDrawer('prefill');
+        return;
+      }
+      if (t.closest('#drawer-dl-prefill')) {
+        const rows = [['编号', '采购分包/物料', '归属工作包', '预算(万元)', '合同页码', '状态'].join(',')];
+        D.prefillSheetRows.forEach(r => rows.push([r.code, r.name, r.wp, r.budget, r.source, r.state].join(',')));
+        rows.push(['合计', '项目总预算', '-', '2760.00', '100%闭合', '-'].join(','));
+        downloadFile(`${proj().shortName}_采购物料统计表_AI已预填.csv`, rows.join('\n'));
+        return;
+      }
+      if (t.closest('#drawer-dl-pmo-csv')) {
+        const rows = [['项目名称', '负责人', '合同额(万元)', '交付进度', '工时水位', '交付物齐套', '活跃客诉'].join(',')];
+        D.pmoData.portfolio.forEach(r => rows.push([r.name, r.pm, r.contractWan, r.progress, r.manDayPct, r.deliv, r.complaints].join(',')));
+        rows.push(['合计', '4个重点项目', '23207.00', '-', '门禁合规94.3%', '88/107 (82.2%)', '2'].join(','));
+        downloadFile('全集团重点在建项目跨项目自动汇总表.csv', rows.join('\n'));
+        return;
+      }
+      if (t.closest('#drawer-dl-cmp-doc') || t.closest('#drawer-dl-proc-doc')) {
+        const txt = document.querySelector('#drawer-body .doc-sheet')?.innerText || '';
+        downloadFile(`${proj().shortName}_AI生成公文初稿.txt`, txt, 'text/plain;charset=utf-8;');
+        return;
+      }
+
+      // 关闭抽屉
+      if (t.closest('#btn-close-drawer') || t.id === 'drawer-backdrop') {
+        document.getElementById('drawer-backdrop').hidden = true;
+        return;
+      }
+
+      // 手机端底部悬浮按钮唤起/收起 AI 助手
+      if (t.closest('#btn-mobile-fab-ai')) {
+        document.querySelector('.right-copilot').classList.add('mobile-open');
+        return;
+      }
+      if (t.closest('#btn-copilot-mobile-close')) {
+        document.querySelector('.right-copilot').classList.remove('mobile-open');
+        return;
+      }
+
+      // 副驾投喂文件快捷模拟
+      if (t.closest('#btn-cp-upload')) {
+        if (state.perspective === 'pmo') openDrawer('pmo-cross-table');
+        else runAiAction('act-prefill-excel');
+        return;
+      }
+
+      // 发送自由对话
+      if (t.closest('#btn-cp-send')) {
+        submitCustomChat();
+      }
+    });
+
+    document.getElementById('project-select').addEventListener('change', (e) => {
+      state.projectId = e.target.value;
+      resetDefaultChat();
+      renderAll();
+    });
+
+    document.getElementById('copilot-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        submitCustomChat();
+      }
+    });
+  }
+
+  function renderAll() {
+    renderLeftNav();
+    renderMainStage();
+    renderCopilot();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    resetDefaultChat();
+    bindEvents();
+    renderAll();
+  });
+})();
+
+</script>
+</body>
+</html>
