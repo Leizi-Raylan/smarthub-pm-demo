@@ -1,5 +1,5 @@
 {
-  "version": "v2.1",
-  "updatedAt": "2026-12-10 15:05",
-  "notes": "双视角(PM/PMO) + WBS三维管控 + 客诉显性化 + 手机微信与PC双端适配"
+  "version": "v2.2",
+  "updatedAt": "2026-12-10 16:50",
+  "notes": "SmartHub原生壳层1:1融合版（左栏与底部悬浮对话框不变，中间横向Tab承载PM与PMO业务）"
 }
